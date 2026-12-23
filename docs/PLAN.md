@@ -36,6 +36,12 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 - [x] **M6.1 Polish (B2, B3):** theme, transitions, pull-to-refresh, accessibility labels
 - [x] **M6.2 Submission (N6, N7):** run against a second dataset, README with setup, architecture, algorithm, complexity, trade-offs, improvements and how AI was used
 
+## M7: Architecture review
+- [x] **M7.1 Flight network (N2):** rules about connections and invalid data moved out of the Cubit
+- [ ] **M7.2 Map tile source (N2):** tile address, credit and app identifier configured in `app/`
+- [ ] **M7.3 Folder dependencies (N2):** `widgets/` no longer depends on the screen, import rules checked by a test
+- [ ] **M7.4 Failures without HTTP (N2):** the status code stays in the data layer
+
 If time runs short, cut the B2 work in M6.1 first, then pull-to-refresh. Do not cut tests or the README.
 
 ## Risks

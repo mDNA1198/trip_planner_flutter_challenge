@@ -15,7 +15,7 @@ lib/
   domain/
     entities/               City, Coordinates, Price, Connection, TripRoute
     repositories/           abstract TripRepository, LoadedRecords, TripDataFailure
-    services/               RouteFinder (interface), DijkstraRouteFinder
+    services/               FlightNetwork, RouteFinder (interface), DijkstraRouteFinder
   data/
     api/                    HTTP client wrapper: timeout, failures, image URLs
     models/                 JSON parsing and validation
@@ -33,7 +33,7 @@ test/                       mirrors lib/, plus fixtures/
 
 ## Data flow
 
-1. Startup loads connections. City names for search are derived from them.
+1. Startup loads connections and builds a `FlightNetwork` from them. It knows the city names, the reachable destinations and the cheapest routes, so the Cubit only manages the screen's state.
 2. `/cities` supplies carousel images. If it fails, search still works.
 3. Choosing two cities runs `RouteFinder` locally and yields a route, or no route.
 4. One screen renders the legs, total and map from the same `TripRoute`.

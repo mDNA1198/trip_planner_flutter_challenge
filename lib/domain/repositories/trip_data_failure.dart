@@ -30,8 +30,8 @@ class ServerFailure extends TripDataFailure {
   final int statusCode;
 }
 
-/// The response as a whole could not be understood. Single invalid records are
-/// skipped and counted instead.
+/// The response as a whole could not be understood, or held no valid record.
+/// Single invalid records are skipped and counted instead.
 class InvalidDataFailure extends TripDataFailure {
   const InvalidDataFailure(super.details);
 }
