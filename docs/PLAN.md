@@ -52,6 +52,9 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 
 If time runs short, cut the B2 work in M6.1 first, then pull-to-refresh. Do not cut tests or the README.
 
+## M10: Improvements after owner testing
+- [x] **M10.1 Route direction (C5):** an arrow on every leg shows which way it is flown
+
 ## Risks
 
 | Risk | Response |

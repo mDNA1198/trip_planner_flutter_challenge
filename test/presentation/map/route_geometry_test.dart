@@ -43,6 +43,41 @@ void main() {
     expect(geometry.lines, hasLength(1));
   });
 
+  group('arrows', () {
+    ({LatLng position, double angle})? arrowOf(
+      (double, double) from,
+      (double, double) to,
+    ) => RouteGeometry.of(
+      TripRoute([connection('Alpha', 'Beta', 1, fromAt: from, toAt: to)]),
+    ).arrows.single;
+
+    test('point the way a leg is flown, clockwise from north', () {
+      expect(arrowOf((0, 0), (20, 0))!.angle, closeTo(0, 1e-9));
+      expect(arrowOf((0, 0), (0, 20))!.angle, closeTo(pi / 2, 1e-9));
+      expect(arrowOf((0, 0), (-20, 0))!.angle.abs(), closeTo(pi, 1e-9));
+      expect(arrowOf((0, 0), (0, -20))!.angle, closeTo(-pi / 2, 1e-9));
+    });
+
+    test('are in the middle of the line as it is drawn', () {
+      expect(arrowOf((0, 10), (0, 30))!.position.longitude, closeTo(20, 1e-9));
+
+      // The map stretches high latitudes, so the middle of the drawn line is
+      // further north than the average latitude.
+      final position = arrowOf((0, 0), (80, 0))!.position;
+      expect(position.latitude, closeTo(57.05, 0.01));
+    });
+
+    test('take the short way across the 180° meridian', () {
+      final arrow = arrowOf((0, -118), (0, 140))!;
+      expect(arrow.angle, closeTo(-pi / 2, 1e-9));
+      expect(arrow.position.longitude, closeTo(-169, 1e-9));
+    });
+
+    test('are left out where a leg goes nowhere', () {
+      expect(arrowOf((5, 5), (5, 5)), isNull);
+    });
+  });
+
   group('unwrapLongitudes', () {
     test('keeps longitudes that do not cross the 180° meridian', () {
       expect(unwrapLongitudes([0, 140, 151]), [0, 140, 151]);

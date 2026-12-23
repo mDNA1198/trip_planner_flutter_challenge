@@ -34,6 +34,8 @@ void main() {
         connection('Beta', 'Gamma', 1, fromAt: _beta, toAt: _gamma),
         // Both cities at the same place, so there is no area to fit.
         connection('Gamma', 'Delta', 1, fromAt: _gamma, toAt: _gamma),
+        connection('Near', 'Next', 1, fromAt: (0, 0), toAt: (0, 2)),
+        connection('Next', 'Away', 1, fromAt: (0, 2), toAt: (0, 90)),
         // Crosses the 180° meridian, and then continues around the world.
         connection('West', 'East', 1, fromAt: (34, -118), toAt: (35, 140)),
         connection('East', 'South', 1, fromAt: (35, 140), toAt: (-34, 18)),
@@ -112,6 +114,86 @@ void main() {
       [LatLng(50, 0), LatLng(40, 60)],
       [LatLng(40, 60), LatLng(-30, 100)],
     ]);
+  });
+
+  group('direction arrows', () {
+    final arrows = find.byIcon(Icons.navigation);
+
+    /// The way an arrow points on the screen. The icon itself points up.
+    Offset directionOf(WidgetTester tester, Finder arrow) {
+      final box = tester.renderObject<RenderBox>(arrow);
+      final up = box.size.topCenter(Offset.zero);
+      final down = box.size.bottomCenter(Offset.zero);
+      final direction = box.localToGlobal(up) - box.localToGlobal(down);
+      return direction / direction.distance;
+    }
+
+    testWidgets('lie on their leg and point to its end', (tester) async {
+      await pumpLoaded(tester);
+      await search(tester, 'Alpha', 'Gamma');
+
+      expect(arrows, findsNWidgets(2));
+      for (final (index, (from, to)) in const [
+        ('Alpha', 'Beta'),
+        ('Beta', 'Gamma'),
+      ].indexed) {
+        final start = tester.getCenter(find.byTooltip(from));
+        final end = tester.getCenter(find.byTooltip(to));
+        final leg = end - start;
+        final direction = directionOf(tester, arrows.at(index));
+        expect(direction.dx, closeTo(leg.dx / leg.distance, 0.01));
+        expect(direction.dy, closeTo(leg.dy / leg.distance, 0.01));
+
+        final center = tester.getCenter(arrows.at(index));
+        expect((center - (start + end) / 2).distance, lessThan(1));
+      }
+    });
+
+    testWidgets('are left out while a leg is too short to show them', (
+      tester,
+    ) async {
+      await pumpLoaded(tester);
+      await search(tester, 'Near', 'Away');
+      // Only the long leg, as the short one is hidden by its stops.
+      expect(arrows, findsOneWidget);
+
+      await search(tester, 'Gamma', 'Delta');
+      expect(arrows, findsNothing);
+    });
+
+    testWidgets('appear on a short leg once it is zoomed in', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RouteMap(
+              route: TripRoute([
+                connection('Near', 'Next', 1, fromAt: (0, 0), toAt: (0, 3)),
+                connection('Next', 'Away', 1, fromAt: (0, 3), toAt: (0, 90)),
+              ]),
+              tiles: const MapTileSource(
+                urlTemplate: '',
+                credit: '',
+                userAgentPackageName: '',
+                createTileProvider: FakeTileProvider.new,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(arrows, findsOneWidget);
+
+      final element = tester.element(find.byType(MarkerLayer));
+      MapController.of(element).move(const LatLng(0, 1.5), 6);
+      await tester.pumpAndSettle();
+
+      // The other arrow is now outside the map.
+      expect(arrows, findsOneWidget);
+      expect(
+        (tester.getCenter(arrows) - tester.getCenter(map)).distance,
+        lessThan(1),
+      );
+    });
   });
 
   testWidgets('fits the camera again for another route', (tester) async {
