@@ -30,17 +30,6 @@ void main() {
     expect(repository.connectionRequests, hasLength(2));
   });
 
-  testWidgets('says that the data is invalid if every record was skipped', (
-    tester,
-  ) async {
-    await pumpTripPlanner(tester, repository);
-    repository.answerConnections([], skippedCount: 4);
-    await tester.pumpAndSettle();
-
-    expect(find.text('The flight data is invalid'), findsOneWidget);
-    expect(find.text('No flights available'), findsNothing);
-  });
-
   for (final (failure, title) in [
     (const UnreachableFailure('x'), 'Can’t reach the flight service'),
     (const TimeoutFailure('x'), 'The flight service is taking too long'),

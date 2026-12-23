@@ -4,6 +4,7 @@ import '../../domain/entities/connection.dart';
 import '../../domain/repositories/loaded_records.dart';
 import '../../domain/repositories/trip_data_failure.dart';
 import '../../domain/repositories/trip_repository.dart';
+import '../../domain/services/flight_network.dart';
 import '../../domain/services/route_finder.dart';
 import 'trip_planner_state.dart';
 
@@ -21,11 +22,6 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
 
   final TripRepository _repository;
   final RouteFinder Function(List<Connection> connections) _createRouteFinder;
-
-  late RouteFinder _routeFinder;
-
-  /// Names of the cities that at least one connection flies to.
-  Set<String> _reachable = const {};
 
   /// The carousel as answered by the API, before unreachable cities are left
   /// out. It is kept because it can arrive before the connections do.
@@ -90,7 +86,7 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
   TripPlannerLoaded _searched(TripData data) {
     final from = data.departure!;
     final to = data.destination!;
-    final route = _routeFinder.findCheapest(from: from, to: to);
+    final route = data.network.findCheapest(from: from, to: to);
     return route == null
         ? TripPlannerNoRoute(data, from: from, to: to)
         : TripPlannerResult(data, route);
@@ -101,7 +97,7 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
 
     TripPlannerState result;
     try {
-      final loaded = await _fetchConnections();
+      final loaded = await _repository.fetchConnections();
       if (isClosed || load != _connectionsLoad) return;
       result = _stateFor(loaded);
     } on TripDataFailure catch (failure) {
@@ -116,7 +112,7 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
   Future<bool> _refreshConnections() async {
     final load = ++_connectionsLoad;
     try {
-      final loaded = await _fetchConnections();
+      final loaded = await _repository.fetchConnections();
       if (isClosed || load != _connectionsLoad) return true;
       // Read before the state changes, but after the wait: the user can choose
       // other cities in the meantime.
@@ -147,40 +143,27 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
     return !failed;
   }
 
-  Future<LoadedRecords<Connection>> _fetchConnections() async {
-    final loaded = await _repository.fetchConnections();
-    if (loaded.records.isEmpty && loaded.skippedCount > 0) {
-      // "No flights" would hide that the API did send some, all unusable.
-      throw InvalidDataFailure(
-        'All ${loaded.skippedCount} connections were invalid',
-      );
-    }
-    return loaded;
-  }
-
   Future<DestinationsState> _fetchDestinations() async {
     try {
       final cities = await _repository.fetchCities();
-      final onlyInvalid = cities.records.isEmpty && cities.skippedCount > 0;
-      return onlyInvalid
-          ? const DestinationsError()
-          : DestinationsLoaded(cities.records);
+      return DestinationsLoaded(cities.records);
     } on TripDataFailure {
       return const DestinationsError();
     }
   }
 
   TripPlannerState _stateFor(LoadedRecords<Connection> loaded) {
-    final connections = loaded.records;
-    if (connections.isEmpty) return const TripPlannerEmpty();
+    if (loaded.records.isEmpty) return const TripPlannerEmpty();
 
-    _routeFinder = _createRouteFinder(connections);
-    _reachable = {for (final connection in connections) connection.to};
+    final network = FlightNetwork(
+      loaded.records,
+      createRouteFinder: _createRouteFinder,
+    );
     return TripPlannerReady(
       TripData(
-        cities: _cityNames(connections),
+        network: network,
         skippedCount: loaded.skippedCount,
-        destinations: _reachableOnly(_allDestinations),
+        destinations: _reachableOnly(_allDestinations, network),
       ),
     );
   }
@@ -197,20 +180,14 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
         : TripPlannerReady(kept);
   }
 
-  List<String> _cityNames(List<Connection> connections) {
-    final names = {
-      for (final connection in connections) ...[connection.from, connection.to],
-    };
-    return names.toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-  }
-
   void _showDestinations(DestinationsState destinations) {
     _allDestinations = destinations;
     final current = state;
     if (current is! TripPlannerLoaded) return;
 
-    final data = current.data.withDestinations(_reachableOnly(destinations));
+    final data = current.data.withDestinations(
+      _reachableOnly(destinations, current.data.network),
+    );
     emit(switch (current) {
       TripPlannerReady() => TripPlannerReady(data),
       TripPlannerResult(:final route) => TripPlannerResult(data, route),
@@ -222,13 +199,10 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
     });
   }
 
-  DestinationsState _reachableOnly(DestinationsState destinations) {
-    if (destinations is! DestinationsLoaded) return destinations;
-    // Names identify cities, so a repeated name would be the same card twice.
-    final seen = <String>{};
-    return DestinationsLoaded([
-      for (final city in destinations.cities)
-        if (_reachable.contains(city.name) && seen.add(city.name)) city,
-    ]);
-  }
+  DestinationsState _reachableOnly(
+    DestinationsState destinations,
+    FlightNetwork network,
+  ) => destinations is DestinationsLoaded
+      ? DestinationsLoaded(network.destinationsAmong(destinations.cities))
+      : destinations;
 }

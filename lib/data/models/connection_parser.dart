@@ -6,7 +6,8 @@ import 'record_list_parser.dart';
 
 /// Parses the decoded body of `GET /connections`.
 ///
-/// Throws a [FormatException] if the body has no list of connections.
+/// Throws a [FormatException] if the body has no list of connections, or only
+/// invalid ones.
 LoadedRecords<Connection> parseConnections(Object? json) =>
     parseRecordList(json, key: 'connections', parseRecord: _parseConnection);
 

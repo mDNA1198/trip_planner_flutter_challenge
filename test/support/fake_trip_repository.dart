@@ -32,10 +32,7 @@ class FakeTripRepository implements TripRepository {
       );
 
   /// Answers the latest cities request with cities that have no image.
-  void answerCities(List<String> names, {int skippedCount = 0}) =>
-      cityRequests.last.complete(
-        LoadedRecords([
-          for (final name in names) City(name: name),
-        ], skippedCount: skippedCount),
-      );
+  void answerCities(List<String> names) => cityRequests.last.complete(
+    LoadedRecords([for (final name in names) City(name: name)]),
+  );
 }

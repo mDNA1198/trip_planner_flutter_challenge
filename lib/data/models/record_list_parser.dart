@@ -3,8 +3,9 @@ import '../../domain/repositories/loaded_records.dart';
 /// Parses the list stored under [key], leaving out and counting the records
 /// that [parseRecord] rejects.
 ///
-/// Throws a [FormatException] if there is no such list. Then the response as a
-/// whole is wrong, and reporting an empty dataset would hide that.
+/// Throws a [FormatException] if there is no such list, or if none of its
+/// records is valid. Then the response as a whole is wrong, and reporting an
+/// empty dataset would hide that.
 LoadedRecords<T> parseRecordList<T>(
   Object? json, {
   required String key,
@@ -28,6 +29,9 @@ LoadedRecords<T> parseRecordList<T>(
       // Thrown by the entities, which own the rules for valid values.
       skippedCount++;
     }
+  }
+  if (records.isEmpty && skippedCount > 0) {
+    throw FormatException('All $skippedCount records in "$key" are invalid');
   }
   return LoadedRecords(records, skippedCount: skippedCount);
 }
