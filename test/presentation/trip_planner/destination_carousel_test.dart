@@ -89,7 +89,7 @@ void main() {
 
   testWidgets('explains a failure and retries only the cities', (tester) async {
     await pumpLoaded(tester);
-    repository.cityRequests.last.completeError(const ServerFailure(500, 'x'));
+    repository.cityRequests.last.completeError(const ServerFailure('x'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Destinations can’t be shown'), findsOneWidget);
     expect(cityField('From'), findsOneWidget);

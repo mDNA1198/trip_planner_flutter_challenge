@@ -33,7 +33,7 @@ void main() {
   for (final (failure, title) in [
     (const UnreachableFailure('x'), 'Can’t reach the flight service'),
     (const TimeoutFailure('x'), 'The flight service is taking too long'),
-    (const ServerFailure(503, 'x'), 'The flight service has a problem'),
+    (const ServerFailure('x'), 'The flight service has a problem'),
     (const InvalidDataFailure('x'), 'The flight data is invalid'),
   ]) {
     testWidgets('explains ${failure.runtimeType} and retries', (tester) async {

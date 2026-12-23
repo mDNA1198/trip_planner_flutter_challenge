@@ -158,9 +158,7 @@ void main() {
 
     test('fail without affecting the search', () async {
       await loadConnections();
-      repository.cityRequests.last.completeError(
-        const ServerFailure(500, 'broken'),
-      );
+      repository.cityRequests.last.completeError(const ServerFailure('broken'));
       await pumpEventQueue();
 
       expect(data().destinations, isA<DestinationsError>());
