@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trip_planner_flutter_challenge/app/app_theme.dart';
 import 'package:trip_planner_flutter_challenge/domain/services/dijkstra_route_finder.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_cubit.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_page.dart';
@@ -25,6 +26,7 @@ Future<TripPlannerCubit> pumpTripPlanner(
 
   await tester.pumpWidget(
     MaterialApp(
+      theme: buildAppTheme(),
       home: BlocProvider.value(
         value: cubit,
         child: TripPlannerPage(createTileProvider: createTileProvider),

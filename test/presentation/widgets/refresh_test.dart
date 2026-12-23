@@ -138,6 +138,32 @@ void main() {
     expect(repository.connectionRequests, hasLength(1));
   });
 
+  testWidgets('does not start when two fingers move the map', (tester) async {
+    await pumpLoaded(tester);
+    await search(tester);
+    final start = tester.getRect(map).topCenter + const Offset(0, 40);
+    final camera = MapCamera.of(tester.element(find.byType(MarkerLayer)));
+
+    final one = await tester.startGesture(start - const Offset(40, 0));
+    final two = await tester.startGesture(start + const Offset(40, 0));
+    // On a device, frames pass between touching the screen and moving.
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await one.moveBy(const Offset(0, 15));
+      await two.moveBy(const Offset(0, 15));
+      await tester.pump();
+    }
+    await one.up();
+    await two.up();
+    await tester.pumpAndSettle();
+
+    expect(repository.connectionRequests, hasLength(1));
+    expect(
+      MapCamera.of(tester.element(find.byType(MarkerLayer))).center,
+      isNot(camera.center),
+    );
+  });
+
   testWidgets('does not start when the carousel is swiped', (tester) async {
     await pumpLoaded(tester);
 

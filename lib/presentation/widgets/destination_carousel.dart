@@ -32,15 +32,22 @@ class DestinationCarousel extends StatelessWidget {
       children: [
         Padding(
           padding: _margin,
-          child: Text(
-            'Destinations',
-            style: Theme.of(context).textTheme.titleLarge,
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Destinations',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
           ),
         ),
         switch (destinations) {
           DestinationsLoading() => const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: 'Loading destinations',
+              ),
+            ),
           ),
           DestinationsError() => Padding(
             padding: _margin,
@@ -121,45 +128,49 @@ class _DestinationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      child: SizedBox(
-        width: _width,
-        child: Material(
-          color: colors.surfaceContainerLow,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: isSelected ? colors.primary : colors.outlineVariant,
-              width: 2,
+    // Merged with the tap below, so the card is a single button.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        onTapHint: 'choose as destination',
+        child: SizedBox(
+          width: _width,
+          child: Material(
+            color: colors.surfaceContainerLow,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: isSelected ? colors.primary : colors.outlineVariant,
+                width: 2,
+              ),
             ),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: imageHeight,
-                  child: CityImage(url: city.imageUrl),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        city.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium,
+            child: InkWell(
+              onTap: onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: imageHeight,
+                    child: CityImage(url: city.imageUrl),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          city.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

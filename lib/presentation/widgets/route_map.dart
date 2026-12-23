@@ -72,13 +72,29 @@ class _FittedMapState extends State<_FittedMap> {
     if (mounted && !_hasFailedTiles) setState(() => _hasFailedTiles = true);
   }
 
+  String get _description {
+    final TripRoute(:from, :to, :legs) = widget.route;
+    final changes = [for (final leg in legs.skip(1)) leg.from];
+    return [
+      'Map of the route from $from to $to',
+      if (changes.isNotEmpty) 'by way of ${changes.join(', ')}',
+    ].join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
+        Semantics(
+          container: true,
+          // Keeps the credit apart, which has to stay readable by itself.
+          explicitChildNodes: true,
+          image: true,
+          label: _description,
+          child: SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
+        ),
         if (_hasFailedTiles)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -140,26 +156,34 @@ class _FittedMapState extends State<_FittedMap> {
               Polyline(points: line, strokeWidth: 3, color: colors.primary),
           ],
         ),
-        MarkerLayer(
-          markers: [
-            for (final (index, stop) in _geometry.stops.indexed)
-              Marker(
-                point: stop.position,
-                width: 32,
-                height: 32,
-                child: _StopMarker(
-                  city: stop.city,
-                  isEndpoint: index == 0 || index == _geometry.stops.length - 1,
+        // The description of the map already names every stop, in travel order.
+        ExcludeSemantics(
+          child: MarkerLayer(
+            markers: [
+              for (final (index, stop) in _geometry.stops.indexed)
+                Marker(
+                  point: stop.position,
+                  width: 32,
+                  height: 32,
+                  child: _StopMarker(
+                    city: stop.city,
+                    isEndpoint:
+                        index == 0 || index == _geometry.stops.length - 1,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         SimpleAttributionLayer(
           backgroundColor: colors.surfaceContainerLow,
           foregroundColor: colors.onSurface,
-          builder: (_) => const Text(
-            '© OpenStreetMap contributors',
-            style: TextStyle(fontSize: 11),
+          // Large text would otherwise cover the lowest stops of the route.
+          builder: (_) => MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: const Text(
+              '© OpenStreetMap contributors',
+              style: TextStyle(fontSize: 11, height: 1.2),
+            ),
           ),
         ),
       ],
