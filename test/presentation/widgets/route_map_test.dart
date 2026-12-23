@@ -55,6 +55,23 @@ void main() {
   MapCamera camera(WidgetTester tester) =>
       MapCamera.of(tester.element(find.byType(MarkerLayer)));
 
+  /// Moves two fingers apart by twice [step] at a time, or together if it is
+  /// negative.
+  Future<void> pinch(WidgetTester tester, double step) async {
+    final center = tester.getCenter(map);
+    final distance = Offset(step > 0 ? 20 : 100, 0);
+    final one = await tester.startGesture(center - distance);
+    final two = await tester.startGesture(center + distance);
+    for (var i = 0; i < 6; i++) {
+      await one.moveBy(Offset(-step, 0));
+      await two.moveBy(Offset(step, 0));
+      await tester.pump();
+    }
+    await one.up();
+    await two.up();
+    await tester.pumpAndSettle();
+  }
+
   /// Marks are drawn inside the map's edges, not only near them.
   void expectStopsVisible(WidgetTester tester, List<String> cities) {
     final area = tester.getRect(map);
@@ -197,19 +214,81 @@ void main() {
     await tester.pumpAndSettle();
     final zoom = camera(tester).zoom;
 
-    final center = tester.getCenter(map);
-    final one = await tester.startGesture(center - const Offset(20, 0));
-    final two = await tester.startGesture(center + const Offset(20, 0));
-    for (var i = 0; i < 6; i++) {
-      await one.moveBy(const Offset(-10, 0));
-      await two.moveBy(const Offset(10, 0));
-      await tester.pump();
-    }
-    await one.up();
-    await two.up();
-    await tester.pumpAndSettle();
+    await pinch(tester, 10);
 
     expect(camera(tester).zoom, greaterThan(zoom));
+  });
+
+  group('when zoomed in', () {
+    Future<void> pumpZoomedIn(WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 600);
+      addTearDown(tester.view.reset);
+      await pumpLoaded(tester);
+      await search(tester, 'Alpha', 'Gamma');
+      await tester.ensureVisible(map);
+      await tester.pumpAndSettle();
+      await pinch(tester, 10);
+    }
+
+    for (final (direction, offset) in const [
+      ('down', Offset(0, 80)),
+      ('up', Offset(0, -80)),
+      ('sideways', Offset(80, 0)),
+      ('diagonally', Offset(60, 60)),
+    ]) {
+      testWidgets('moves $direction with one finger, and the page stays', (
+        tester,
+      ) async {
+        await pumpZoomedIn(tester);
+        final top = tester.getTopLeft(map).dy;
+        final before = camera(tester);
+
+        await tester.drag(map, offset);
+        await tester.pumpAndSettle();
+
+        expect(tester.getTopLeft(map).dy, top);
+        final moved =
+            before.projectAtZoom(before.center) -
+            before.projectAtZoom(camera(tester).center);
+        // The map follows the finger, except for the distance that it takes to
+        // recognise the drag.
+        expect(moved.dx, closeTo(offset.dx, 25));
+        expect(moved.dy, closeTo(offset.dy, 25));
+        expect(moved.distance, greaterThan(40));
+      });
+    }
+
+    testWidgets('lets the page scroll again after zooming out', (tester) async {
+      await pumpZoomedIn(tester);
+      // Twice, because one pinch does not undo the whole zoom.
+      await pinch(tester, -10);
+      await pinch(tester, -10);
+      final top = tester.getTopLeft(map).dy;
+      final center = camera(tester).center;
+
+      await tester.drag(map, const Offset(0, 100));
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(map).dy, greaterThan(top + 50));
+      expect(camera(tester).center, center);
+    });
+
+    testWidgets('lets the page scroll over the map of a new search', (
+      tester,
+    ) async {
+      await pumpZoomedIn(tester);
+      await tester.ensureVisible(cityField('From'));
+      await search(tester, 'Alpha', 'Beta');
+      await tester.ensureVisible(map);
+      await tester.pumpAndSettle();
+      final top = tester.getTopLeft(map).dy;
+
+      await tester.drag(map, const Offset(0, 100));
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(map).dy, greaterThan(top + 50));
+    });
   });
 
   testWidgets('takes the short way across the 180° meridian', (tester) async {
