@@ -146,6 +146,7 @@ class _LoadedViewState extends State<_LoadedView> {
               data: state.data,
               onDepartureChanged: cubit.selectDeparture,
               onDestinationChanged: cubit.selectDestination,
+              onSwap: cubit.swapCities,
               onSearch: cubit.search,
             ),
           ),
