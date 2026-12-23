@@ -286,6 +286,22 @@ void main() {
     });
   });
 
+  testWidgets('draws the first and last stop above the others', (tester) async {
+    await pumpRoute(tester, [
+      for (final (from, to) in [('One', 'Two'), ('Two', 'Six'), ('Six', 'Ten')])
+        connection(from, to, 1),
+    ]);
+
+    final stops = tester
+        .widgetList<Tooltip>(
+          find.descendant(of: map, matching: find.byType(Tooltip)),
+        )
+        .map((stop) => stop.message)
+        .toList();
+    expect(stops.take(2), unorderedEquals(['Two', 'Six']));
+    expect(stops.skip(2), unorderedEquals(['One', 'Ten']));
+  });
+
   testWidgets('fits the camera again for another route', (tester) async {
     await pumpLoaded(tester);
     await search(tester, 'Alpha', 'Beta');

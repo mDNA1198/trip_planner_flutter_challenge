@@ -44,6 +44,19 @@ void main() {
     ]);
   });
 
+  test('puts it diagonally when all four sides are taken', () {
+    const sides = [
+      Rect.fromLTWH(140, 75, 20, 10),
+      Rect.fromLTWH(140, 115, 20, 10),
+      Rect.fromLTWH(170, 95, 10, 10),
+      Rect.fromLTWH(110, 95, 10, 10),
+    ];
+
+    expect(place([const Offset(130, 100)], obstacles: sides), [
+      const Rect.fromLTWH(70, 70, 60, 20),
+    ]);
+  });
+
   test('moves a label sideways to keep it inside the area', () {
     expect(place([const Offset(5, 100), const Offset(295, 100)]), [
       const Rect.fromLTWH(0, 70, 60, 20),
@@ -52,8 +65,8 @@ void main() {
   });
 
   test('leaves a label out when nothing fits, and favours earlier ones', () {
-    // Five labels for one place, which has four sides.
-    final placed = place(List.filled(5, const Offset(150, 100)));
+    // More labels for one place than there are positions around it.
+    final placed = place(List.filled(9, const Offset(150, 100)));
 
     expect(placed.take(4), everyElement(isNotNull));
     expect(placed.last, isNull);
