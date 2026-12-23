@@ -34,7 +34,7 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 
 ## M6: Polish and submission
 - [x] **M6.1 Polish (B2, B3):** theme, transitions, pull-to-refresh, accessibility labels
-- [ ] **M6.2 Submission (N6, N7):** run against a second dataset, README with setup, architecture, algorithm, complexity, trade-offs, improvements and how AI was used
+- [x] **M6.2 Submission (N6, N7):** run against a second dataset, README with setup, architecture, algorithm, complexity, trade-offs, improvements and how AI was used
 
 If time runs short, cut the B2 work in M6.1 first, then pull-to-refresh. Do not cut tests or the README.
 

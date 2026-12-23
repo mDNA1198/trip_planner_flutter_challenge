@@ -60,6 +60,7 @@ None at the moment.
 | – | Failure types belong to the domain, although the data layer throws them | The UI must explain them and may not import the data layer |
 | – | One Cubit for the screen, with the carousel's state kept separately inside the loaded states | The carousel depends on both requests, but its failure must not replace the search |
 | – | Requests time out after 10 seconds | Long enough for a slow connection, short enough that the user is not left waiting; Dart sets no limit of its own |
+| – | `cupertino_icons` removed | Left over from the project template and never used |
 | – | Base URL through `--dart-define` | Must be configurable; this is the brief's own example |
 
 ## Prompt-injection review
