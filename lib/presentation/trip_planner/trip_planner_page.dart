@@ -1,7 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/load_failure_view.dart';
+import '../widgets/panel.dart';
+import '../widgets/route_result.dart';
 import '../widgets/search_form.dart';
+import '../widgets/skipped_data_notice.dart';
+import '../widgets/status_message.dart';
 import 'trip_planner_cubit.dart';
 import 'trip_planner_state.dart';
 
@@ -12,16 +17,54 @@ class TripPlannerPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<TripPlannerCubit>();
     return Scaffold(
       appBar: AppBar(title: const Text('Trip Planner')),
       body: SafeArea(
         child: BlocBuilder<TripPlannerCubit, TripPlannerState>(
           builder: (context, state) => switch (state) {
+            TripPlannerLoading() => const _FullScreen(child: _LoadingView()),
+            TripPlannerEmpty() => _FullScreen(
+              child: StatusMessage(
+                icon: Icons.flight_outlined,
+                title: 'No flights available',
+                message: 'The flight service has no connections right now.',
+                actionLabel: 'Check again',
+                onAction: cubit.load,
+              ),
+            ),
+            TripPlannerError(:final failure) => _FullScreen(
+              child: LoadFailureView(failure: failure, onRetry: cubit.load),
+            ),
             TripPlannerLoaded() => _LoadedView(state),
-            _ => const SizedBox.shrink(),
           },
         ),
       ),
+    );
+  }
+}
+
+/// Centres a message, and lets it scroll if large text makes it too tall.
+class _FullScreen extends StatelessWidget {
+  const _FullScreen({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(child: SingleChildScrollView(child: child));
+  }
+}
+
+class _LoadingView extends StatelessWidget {
+  const _LoadingView();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 16,
+      children: [CircularProgressIndicator(), Text('Loading flights')],
     );
   }
 }
@@ -34,6 +77,7 @@ class _LoadedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<TripPlannerCubit>();
+    final skippedCount = state.data.skippedCount;
     // Not a lazy list: that would drop half-typed text when the form scrolls
     // out of view.
     return SingleChildScrollView(
@@ -42,6 +86,8 @@ class _LoadedView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 20,
         children: [
+          if (skippedCount > 0)
+            _Section(child: SkippedDataNotice(count: skippedCount)),
           _Section(
             child: SearchForm(
               data: state.data,
@@ -50,6 +96,25 @@ class _LoadedView extends StatelessWidget {
               onSearch: cubit.search,
             ),
           ),
+          ...switch (state) {
+            TripPlannerReady() => const [],
+            TripPlannerResult(:final route) => [
+              _Section(child: RouteResult(route: route)),
+            ],
+            TripPlannerNoRoute(:final from, :final to) => [
+              _Section(
+                child: Panel(
+                  child: StatusMessage(
+                    icon: Icons.wrong_location_outlined,
+                    title: 'No route from $from to $to',
+                    message:
+                        'None of the available flights connect these cities. '
+                        'Try another departure or destination.',
+                  ),
+                ),
+              ),
+            ],
+          },
         ],
       ),
     );
