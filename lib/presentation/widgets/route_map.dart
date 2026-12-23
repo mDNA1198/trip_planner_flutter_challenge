@@ -46,6 +46,8 @@ class RouteMap extends StatelessWidget {
 /// most of the way around it and a small phone still has to show all of it.
 const _minZoom = -1.0;
 
+const _credit = '© OpenStreetMap contributors';
+
 class _FittedMap extends StatefulWidget {
   const _FittedMap({
     super.key,
@@ -75,10 +77,8 @@ class _FittedMapState extends State<_FittedMap> {
   String get _description {
     final TripRoute(:from, :to, :legs) = widget.route;
     final changes = [for (final leg in legs.skip(1)) leg.from];
-    return [
-      'Map of the route from $from to $to',
-      if (changes.isNotEmpty) 'by way of ${changes.join(', ')}',
-    ].join(', ');
+    final via = changes.isEmpty ? '' : ', by way of ${changes.join(', ')}';
+    return 'Map of the route from $from to $to$via.';
   }
 
   @override
@@ -89,10 +89,10 @@ class _FittedMapState extends State<_FittedMap> {
       children: [
         Semantics(
           container: true,
-          // Keeps the credit apart, which has to stay readable by itself.
-          explicitChildNodes: true,
+          // The map's gestures would make it sound like a button.
+          excludeSemantics: true,
           image: true,
-          label: _description,
+          label: '$_description Map data $_credit',
           child: SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
         ),
         if (_hasFailedTiles)
@@ -156,23 +156,19 @@ class _FittedMapState extends State<_FittedMap> {
               Polyline(points: line, strokeWidth: 3, color: colors.primary),
           ],
         ),
-        // The description of the map already names every stop, in travel order.
-        ExcludeSemantics(
-          child: MarkerLayer(
-            markers: [
-              for (final (index, stop) in _geometry.stops.indexed)
-                Marker(
-                  point: stop.position,
-                  width: 32,
-                  height: 32,
-                  child: _StopMarker(
-                    city: stop.city,
-                    isEndpoint:
-                        index == 0 || index == _geometry.stops.length - 1,
-                  ),
+        MarkerLayer(
+          markers: [
+            for (final (index, stop) in _geometry.stops.indexed)
+              Marker(
+                point: stop.position,
+                width: 32,
+                height: 32,
+                child: _StopMarker(
+                  city: stop.city,
+                  isEndpoint: index == 0 || index == _geometry.stops.length - 1,
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
         SimpleAttributionLayer(
           backgroundColor: colors.surfaceContainerLow,
@@ -181,7 +177,7 @@ class _FittedMapState extends State<_FittedMap> {
           builder: (_) => MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3,
             child: const Text(
-              '© OpenStreetMap contributors',
+              _credit,
               style: TextStyle(fontSize: 11, height: 1.2),
             ),
           ),

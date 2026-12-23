@@ -34,7 +34,11 @@ ThemeData buildAppTheme() {
     colorScheme: colors,
     // The menu of suggestions uses the canvas colour.
     canvasColor: Colors.white,
-    appBarTheme: const AppBarTheme(scrolledUnderElevation: 0),
+    appBarTheme: AppBarTheme(
+      // By default it changes colour as soon as the page scrolls.
+      backgroundColor: colors.surface,
+      scrolledUnderElevation: 0,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 52),

@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trip_planner_flutter_challenge/domain/repositories/trip_data_failure.dart';
@@ -98,27 +99,26 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the map is described by its stops', (tester) async {
+  testWidgets('the map is one image, described by its stops', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpLoaded(tester);
 
-    await search(tester, 'Alpha', 'Beta');
-    expect(
-      find.semantics.byLabel('Map of the route from Alpha to Beta'),
-      findsOne,
-    );
-
-    await search(tester, 'Alpha', 'Delta');
-    expect(
-      find.semantics.byLabel(
-        'Map of the route from Alpha to Delta, by way of Beta, Gamma',
-      ),
-      findsOne,
-    );
-    expect(
-      find.semantics.byLabel(RegExp('OpenStreetMap contributors')),
-      findsOne,
-    );
+    for (final (to, description) in [
+      ('Beta', 'Map of the route from Alpha to Beta.'),
+      ('Delta', 'Map of the route from Alpha to Delta, by way of Beta, Gamma.'),
+    ]) {
+      await search(tester, 'Alpha', to);
+      await tester.ensureVisible(find.byType(FlutterMap));
+      await tester.pumpAndSettle();
+      // No tap action: the map's own gestures would be announced as a button.
+      expect(
+        find.semantics.byLabel(RegExp('OpenStreetMap')).evaluate().single,
+        matchesSemantics(
+          label: '$description Map data © OpenStreetMap contributors',
+          isImage: true,
+        ),
+      );
+    }
     semantics.dispose();
   });
 
