@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trip_planner_flutter_challenge/domain/entities/city.dart';
 import 'package:trip_planner_flutter_challenge/domain/repositories/loaded_records.dart';
 import 'package:trip_planner_flutter_challenge/domain/repositories/trip_data_failure.dart';
+import 'package:trip_planner_flutter_challenge/presentation/trip_planner/destination_carousel.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_cubit.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_state.dart';
 
@@ -51,6 +52,29 @@ void main() {
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Alpha'), findsNothing);
     expect(placeholder, findsOneWidget);
+  });
+
+  testWidgets('leaves out the chosen departure', (tester) async {
+    await pumpLoaded(tester);
+    repository.answerCities(['Beta', 'Gamma']);
+    await tester.pumpAndSettle();
+    // The names also appear in the fields, so only the cards are searched.
+    Finder card(String city) => find.descendant(
+      of: find.byType(DestinationCarousel),
+      matching: find.text(city),
+    );
+
+    await enterCity(tester, 'From', 'Beta');
+    expect(card('Beta'), findsNothing);
+    expect(card('Gamma'), findsOneWidget);
+
+    await enterCity(tester, 'From', 'Gamma');
+    expect(card('Beta'), findsOneWidget);
+    expect(card('Gamma'), findsNothing);
+
+    await enterCity(tester, 'From', '');
+    expect(card('Beta'), findsOneWidget);
+    expect(card('Gamma'), findsOneWidget);
   });
 
   testWidgets('can be swiped to further cities', (tester) async {
