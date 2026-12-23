@@ -59,6 +59,7 @@ None at the moment.
 | – | Records and their skipped count are returned together, as `LoadedRecords` | The count cannot be dropped by accident on its way to the notice |
 | – | `FlightNetwork` in the domain answers every question about the loaded connections, and is part of the screen's state | These are facts about flights, not about the screen, and the search can never use other data than what is shown |
 | – | A response whose records are all invalid is rejected while parsing | One rule for connections and cities, next to the code that counts invalid records |
+| – | The map's tile service is set in `app/map_tiles.dart` | Address, credit and identifier change together when another service is used |
 | – | Failure types belong to the domain, although the data layer throws them | The UI must explain them and may not import the data layer |
 | – | One Cubit for the screen, with the carousel's state kept separately inside the loaded states | The carousel depends on both requests, but its failure must not replace the search |
 | – | Requests time out after 10 seconds | Long enough for a slow connection, short enough that the user is not left waiting; Dart sets no limit of its own |

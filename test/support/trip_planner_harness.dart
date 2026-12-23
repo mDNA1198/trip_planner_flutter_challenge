@@ -3,7 +3,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trip_planner_flutter_challenge/app/app_theme.dart';
+import 'package:trip_planner_flutter_challenge/app/map_tiles.dart';
 import 'package:trip_planner_flutter_challenge/domain/services/dijkstra_route_finder.dart';
+import 'package:trip_planner_flutter_challenge/presentation/map/map_tile_source.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_cubit.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_page.dart';
 
@@ -11,7 +13,8 @@ import 'fake_tile_provider.dart';
 import 'fake_trip_repository.dart';
 
 /// Shows the whole screen with a real cubit, so tests check what the user sees
-/// and not how the widgets are divided.
+/// and not how the widgets are divided. Map tiles are configured as in the app,
+/// but never requested.
 Future<TripPlannerCubit> pumpTripPlanner(
   WidgetTester tester,
   FakeTripRepository repository, {
@@ -29,7 +32,14 @@ Future<TripPlannerCubit> pumpTripPlanner(
       theme: buildAppTheme(),
       home: BlocProvider.value(
         value: cubit,
-        child: TripPlannerPage(createTileProvider: createTileProvider),
+        child: TripPlannerPage(
+          mapTiles: MapTileSource(
+            urlTemplate: openStreetMapTiles.urlTemplate,
+            credit: openStreetMapTiles.credit,
+            userAgentPackageName: openStreetMapTiles.userAgentPackageName,
+            createTileProvider: createTileProvider,
+          ),
+        ),
       ),
     ),
   );
