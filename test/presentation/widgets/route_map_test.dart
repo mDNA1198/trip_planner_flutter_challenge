@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/connections.dart';
+import '../../support/fake_tile_provider.dart';
 import '../../support/fake_trip_repository.dart';
 import '../../support/trip_planner_harness.dart';
 
@@ -14,15 +15,26 @@ const _gamma = (-30.0, 100.0);
 void main() {
   final map = find.byType(FlutterMap);
 
-  Future<void> pumpLoaded(WidgetTester tester) async {
+  Future<void> pumpLoaded(
+    WidgetTester tester, {
+    TileProvider Function() createTileProvider = FakeTileProvider.new,
+  }) async {
     final repository = FakeTripRepository();
-    await pumpTripPlanner(tester, repository);
+    await pumpTripPlanner(
+      tester,
+      repository,
+      createTileProvider: createTileProvider,
+    );
     repository
       ..answerConnections([
         connection('Alpha', 'Beta', 1, fromAt: _alpha, toAt: _beta),
         connection('Beta', 'Gamma', 1, fromAt: _beta, toAt: _gamma),
         // Both cities at the same place, so there is no area to fit.
         connection('Gamma', 'Delta', 1, fromAt: _gamma, toAt: _gamma),
+        // Crosses the 180° meridian, and then continues around the world.
+        connection('West', 'East', 1, fromAt: (34, -118), toAt: (35, 140)),
+        connection('East', 'South', 1, fromAt: (35, 140), toAt: (-34, 18)),
+        connection('South', 'Far', 1, fromAt: (-34, 18), toAt: (-10, -50)),
       ])
       ..answerCities([]);
     await tester.pumpAndSettle();
@@ -166,5 +178,65 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(camera(tester).zoom, greaterThan(zoom));
+  });
+
+  testWidgets('takes the short way across the 180° meridian', (tester) async {
+    await pumpLoaded(tester);
+    await search(tester, 'West', 'East');
+
+    expectStopsVisible(tester, ['West', 'East']);
+    // Flying west from West means East is on its left.
+    expect(
+      tester.getCenter(find.byTooltip('East')).dx,
+      lessThan(tester.getCenter(find.byTooltip('West')).dx),
+    );
+    final line = tester
+        .widget<PolylineLayer>(find.byType(PolylineLayer))
+        .polylines
+        .single;
+    expect(line.points, const [LatLng(34, -118), LatLng(35, -220)]);
+  });
+
+  testWidgets('fits a route around most of the world on a small screen', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 1200);
+    addTearDown(tester.view.reset);
+    await pumpLoaded(tester);
+    await search(tester, 'West', 'Far');
+
+    final area = tester.getRect(map);
+    // The world repeats when it is smaller than the map, so a stop may be
+    // shown twice. The copies that the lines connect must all be visible.
+    final view = camera(tester);
+    for (final layer in tester.widgetList<PolylineLayer>(
+      find.byType(PolylineLayer),
+    )) {
+      for (final point in layer.polylines.expand((line) => line.points)) {
+        final offset = view.latLngToScreenOffset(point);
+        expect((Offset.zero & area.size).contains(offset), isTrue);
+      }
+    }
+  });
+
+  testWidgets('still draws the route when map tiles fail', (tester) async {
+    await pumpLoaded(tester, createTileProvider: FailingTileProvider.new);
+    await search(tester, 'Alpha', 'Gamma');
+
+    expectStopsVisible(tester, ['Alpha', 'Beta', 'Gamma']);
+    expect(
+      tester.widget<PolylineLayer>(find.byType(PolylineLayer)).polylines,
+      hasLength(2),
+    );
+    expect(find.textContaining('background could not be loaded'), findsOne);
+    expect(find.text('Cheapest route'), findsOneWidget);
+  });
+
+  testWidgets('says nothing about tiles while they work', (tester) async {
+    await pumpLoaded(tester);
+    await search(tester, 'Alpha', 'Gamma');
+
+    expect(find.textContaining('could not be loaded'), findsNothing);
   });
 }

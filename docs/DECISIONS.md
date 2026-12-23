@@ -32,6 +32,8 @@ None at the moment.
 | – | If every connection was skipped, the data is reported as invalid | "No flights" would hide that the API sent some | The error state is shown, with retry |
 | – | One finger on the map scrolls the page; moving or zooming the map takes two fingers or a double tap | The map sits in a scrolling page and would otherwise trap the scroll | The mouse wheel also scrolls the page, and the map cannot be rotated |
 | – | A new route or a new map size gets a newly fitted map | The whole route is always visible first | Zooming by hand is not kept after another search or a screen rotation |
+| – | A leg is drawn the short way, also across the 180° meridian | Planes do not fly the long way round | Longitudes beyond 180° are used for drawing only, never in the domain |
+| – | If map tiles fail, the route is drawn on a plain background with a short message | The route does not depend on the tiles | Tiles are requested again with the next search |
 
 ### Process and technical
 
