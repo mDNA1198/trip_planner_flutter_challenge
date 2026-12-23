@@ -18,5 +18,9 @@ void main() {
     test('may have no image', () {
       expect(const City(name: 'A').imageUrl, isNull);
     });
+
+    test('is described by its name', () {
+      expect('${const City(name: 'A')}', 'City(A)');
+    });
   });
 }

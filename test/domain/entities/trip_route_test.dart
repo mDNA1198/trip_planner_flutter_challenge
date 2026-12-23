@@ -18,6 +18,19 @@ void main() {
       expect(route.totalPrice, Price.fromAmount(30.75));
     });
 
+    test('is described leg by leg, in travel order', () {
+      final route = TripRoute([
+        connection('A', 'B', 10),
+        connection('B', 'C', 0.5),
+      ]);
+
+      expect(
+        '$route',
+        'TripRoute(Connection(A -> B, Price(1000 cents)), '
+            'Connection(B -> C, Price(50 cents)))',
+      );
+    });
+
     test('cannot be empty', () {
       expect(() => TripRoute([]), throwsArgumentError);
     });

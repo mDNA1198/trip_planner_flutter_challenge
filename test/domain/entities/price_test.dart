@@ -32,12 +32,25 @@ void main() {
       });
     }
 
+    test('is equal to the same amount, however it was written', () {
+      final whole = Price.fromAmount(20);
+      final decimal = Price.fromAmount(20.00);
+
+      expect(whole, decimal);
+      expect(whole.hashCode, decimal.hashCode);
+      expect(whole, isNot(Price.fromAmount(20.01)));
+    });
+
     test('adds without floating-point drift', () {
       // As doubles, 0.1 + 0.2 is 0.30000000000000004.
       expect(
         Price.fromAmount(0.1) + Price.fromAmount(0.2),
         Price.fromAmount(0.3),
       );
+    });
+
+    test('is described in its exact unit', () {
+      expect('${Price.fromAmount(19.99)}', 'Price(1999 cents)');
     });
 
     test('orders by amount', () {
