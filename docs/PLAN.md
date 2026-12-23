@@ -10,7 +10,7 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 - [x] Initial commit on `main`
 
 ## M1: Foundation
-- [ ] **M1.1 App shell (N1, N2):** agreed packages, folder structure, `API_BASE_URL` configuration, demo counter removed
+- [x] **M1.1 App shell (N1, N2):** agreed packages, folder structure, `API_BASE_URL` configuration, demo counter removed
 - [ ] **M1.2 Android setup:** debug cleartext HTTP, app reaches the API from the emulator
 
 ## M2: Route finding
