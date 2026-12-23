@@ -48,6 +48,7 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 
 ## M9: Owner testing
 - [x] **M9.1 Fixes (C5, U1):** one finger moves a zoomed-in map, the chosen departure is left out of the carousel
+- [x] **M9.2 Large dataset (C3, N5):** generated data with 2,500 connections, search compared with a second algorithm, lists checked with 3,000 cities
 
 If time runs short, cut the B2 work in M6.1 first, then pull-to-refresh. Do not cut tests or the README.
 

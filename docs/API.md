@@ -32,6 +32,8 @@ Source: `TUI Challenge.zip` in the GitHub repository. Do not modify it. Skip its
 - `imageUrl` is relative to the base URL. Unknown cities get `default.svg`.
 - Images are SVG with a 1200 x 800 view box.
 
+There is no paging: both lists always arrive complete, and parameters such as `page` or `limit` are ignored.
+
 `GET /health` returns `{"status": "ok"}`. In `simple_server.py`, unknown paths return 404 with `{"error": "..."}`.
 
 The dataset is reread on every request, so it can be swapped while the server runs. A connection without `from` or `to` breaks `/cities` in `simple_server.py`, while `/connections` still responds.
