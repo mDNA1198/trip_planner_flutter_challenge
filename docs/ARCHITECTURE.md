@@ -13,7 +13,7 @@ lib/
   main.dart                 entry point
   app/                      composition root, config, theme
   domain/
-    entities/               City, Coordinates, Connection, TripRoute
+    entities/               City, Coordinates, Price, Connection, TripRoute
     repositories/           abstract TripRepository
     services/               RouteFinder (interface), DijkstraRouteFinder
   data/
