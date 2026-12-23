@@ -25,7 +25,7 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 ## M4: Search and results
 - [x] **M4.1 Screen state (C2, U5, B3):** load, empty, error, retry, selection, result, no route; `/cities` failure leaves search usable
 - [x] **M4.2 Search form (U2, B1):** autocomplete fields, search button, same-city message
-- [ ] **M4.3 Results and status views (U3, U5, C4, C6):** ordered legs, total, skipped-data notice
+- [x] **M4.3 Results and status views (U3, U5, C4, C6):** ordered legs, total, skipped-data notice
 - [ ] **M4.4 Carousel (U1):** images, placeholder, tap fills the destination
 
 ## M5: Map
