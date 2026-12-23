@@ -2,15 +2,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../map/map_tile_source.dart';
-import '../widgets/destination_carousel.dart';
 import '../widgets/fade_in.dart';
 import '../widgets/load_failure_view.dart';
 import '../widgets/panel.dart';
 import '../widgets/route_map.dart';
 import '../widgets/route_result.dart';
-import '../widgets/search_form.dart';
 import '../widgets/skipped_data_notice.dart';
 import '../widgets/status_message.dart';
+import 'destination_carousel.dart';
+import 'search_form.dart';
 import 'trip_planner_cubit.dart';
 import 'trip_planner_state.dart';
 

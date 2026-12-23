@@ -21,15 +21,18 @@ lib/
     models/                 JSON parsing and validation
     repositories/           ApiTripRepository
   presentation/
-    trip_planner/           state holder, state classes, screen
+    trip_planner/           state holder, state classes, screen, search form, carousel
     map/                    where to draw a route, and where map tiles come from
-    widgets/                carousel, search form, result, map, status views
+    widgets/                city field, result, map, status views; independent of the screen
 test/                       mirrors lib/, plus fixtures/
 ```
 
 - **Domain** is pure Dart, so route finding is tested without Flutter or HTTP.
 - **Data** turns JSON into domain objects and exceptions into typed failures.
 - **Presentation** depends on domain interfaces only. Concrete classes are wired by constructor injection in `app/`.
+- Widgets that need the screen's state live next to it in `trip_planner/`, so `widgets/` never imports the screen.
+
+`test/architecture_test.dart` checks these import rules.
 
 ## Data flow
 

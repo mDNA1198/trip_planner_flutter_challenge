@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/city.dart';
-import '../trip_planner/trip_planner_state.dart';
-import 'city_image.dart';
+import '../widgets/city_image.dart';
+import 'trip_planner_state.dart';
 
 /// Destinations to browse by swiping. Tapping one chooses it.
 class DestinationCarousel extends StatelessWidget {
