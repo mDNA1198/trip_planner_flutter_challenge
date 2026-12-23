@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/destination_carousel.dart';
 import '../widgets/load_failure_view.dart';
 import '../widgets/panel.dart';
 import '../widgets/route_result.dart';
@@ -115,6 +116,13 @@ class _LoadedView extends StatelessWidget {
               ),
             ],
           },
+          // Not inside a section: its cards scroll to the edge of the screen.
+          DestinationCarousel(
+            destinations: state.data.destinations,
+            selected: state.data.destination,
+            onSelected: cubit.selectDestination,
+            onRetry: cubit.loadDestinations,
+          ),
         ],
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -67,9 +69,9 @@ void main() {
     tester,
   ) async {
     await pumpLoaded(tester);
-    await enterCity(tester, 'From', 'Alpha');
     repository.answerCities(['Beta', 'Gamma']);
     await tester.pumpAndSettle();
+    await enterCity(tester, 'From', 'Alpha');
 
     await tester.tap(find.text('Beta'));
     await tester.pumpAndSettle();
@@ -116,6 +118,7 @@ void main() {
       String url,
       http.Response answer,
     ) async {
+      final response = Completer<http.Response>();
       await http.runWithClient(() async {
         await pumpLoaded(tester);
         repository.cityRequests.last.complete(
@@ -124,12 +127,13 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(placeholder, findsOneWidget, reason: 'shown while loading');
+        response.complete(answer);
         // Decoding the picture is real asynchronous work.
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pumpAndSettle();
-      }, () => MockClient((_) async => answer));
+      }, () => MockClient((_) => response.future));
     }
 
     testWidgets('are shown when they load', (tester) async {
