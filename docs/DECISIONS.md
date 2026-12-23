@@ -28,6 +28,7 @@ None at the moment.
 | Q10 | The carousel shows cities with an incoming connection | Others cannot be reached | Every city stays available in search |
 | – | Changing a city removes the current result | An old route next to newly chosen cities would be misleading | The user searches again, in line with Q9 |
 | – | A fully typed name counts as a choice, in any case; other text is explained after leaving the field | Typing should not require an extra tap, and every name is incomplete while typing | The search button stays disabled until both cities are known |
+| – | If `/cities` fails, the carousel explains it and has its own retry | Reloading everything would discard the search | Connections are not requested again |
 | – | If every connection was skipped, the data is reported as invalid | "No flights" would hide that the API sent some | The error state is shown, with retry |
 
 ### Process and technical
