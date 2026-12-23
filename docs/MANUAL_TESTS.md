@@ -137,7 +137,7 @@ Tried while starting the app, unless the steps say otherwise.
 | G1 | Airplane mode with the map already cached | Complete map without a warning | **Failed**, fixed (BUG1), then pass |
 | G2 | Start in airplane mode, then reconnect and retry | Error, then the data | Pass |
 | G3 | Double tap on the map | Zooms in | Pass |
-| G4 | Swipe over the map with one finger | Page scrolls, map stays | Pass |
+| G4 | Swipe over the map with one finger, not zoomed in | Page scrolls, map stays | Pass |
 | G5 | Tap a stop on the map | Shows the city's name | Pass |
 | G6 | Rotate with a result, and back | Result and cities stay | Pass |
 | G7 | Home and return | Everything stays | Pass |

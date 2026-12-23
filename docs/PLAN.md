@@ -46,6 +46,9 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 - [x] **M8.1 Coverage (N4):** tests for every line and branch that can be executed
 - [x] **M8.2 Manual tests (N4, N5):** recorded in [MANUAL_TESTS.md](MANUAL_TESTS.md), with fixes for map tiles loaded for a place that is never shown (C5) and for names that differ only in case (C2)
 
+## M9: Owner testing
+- [x] **M9.1 Fixes (C5, U1):** one finger moves a zoomed-in map, the chosen departure is left out of the carousel
+
 If time runs short, cut the B2 work in M6.1 first, then pull-to-refresh. Do not cut tests or the README.
 
 ## Risks
