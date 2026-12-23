@@ -231,13 +231,21 @@ class _RouteMarkers extends StatelessWidget {
         _minLegLength;
 
     final RouteGeometry(:stops, :lines, :arrows) = geometry;
+    // The ends of the trip matter most: they are drawn on top, and choose the
+    // place of their name first.
+    final byImportance = [
+      stops.first,
+      stops.last,
+      ...stops.sublist(1, stops.length - 1),
+    ];
     final visibleArrows = [
       for (final (index, arrow) in arrows.indexed)
         if (arrow != null && hasRoom(lines[index])) arrow,
     ];
     return MarkerLayer(
       markers: [
-        // In drawing order: the stops are on top of the arrows.
+        // In drawing order: the stops are on top of the arrows, and the ends of
+        // the trip on top of the other stops.
         for (final arrow in visibleArrows)
           Marker(
             point: arrow.position,
@@ -245,17 +253,17 @@ class _RouteMarkers extends StatelessWidget {
             height: _DirectionArrow.size,
             child: _DirectionArrow(angle: arrow.angle),
           ),
-        for (final (index, stop) in stops.indexed)
+        for (final stop in byImportance.reversed)
           Marker(
             point: stop.position,
             width: 32,
             height: 32,
             child: _StopMarker(
               city: stop.city,
-              isEndpoint: index == 0 || index == stops.length - 1,
+              isEndpoint: stop == stops.first || stop == stops.last,
             ),
           ),
-        ..._nameMarkers(context, camera, visibleArrows),
+        ..._nameMarkers(context, camera, byImportance, visibleArrows),
       ],
     );
   }
@@ -263,16 +271,10 @@ class _RouteMarkers extends StatelessWidget {
   List<Marker> _nameMarkers(
     BuildContext context,
     MapCamera camera,
+    List<RouteStop> byImportance,
     List<RouteArrow> arrows,
   ) {
     final style = _CityName.styleOf(context);
-    final stops = geometry.stops;
-    // The ends of the trip choose their place first.
-    final byImportance = [
-      stops.first,
-      stops.last,
-      ...stops.sublist(1, stops.length - 1),
-    ];
     final labels = [
       for (final stop in byImportance)
         (

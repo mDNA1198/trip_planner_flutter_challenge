@@ -39,8 +39,9 @@ List<Rect?> placeLabels(
   return placed;
 }
 
-/// Above, below, right and left of [anchor], best first. Near an edge of
-/// [area], they slide along the anchor instead of sticking out.
+/// Above, below, right and left of [anchor], then the four diagonals, best
+/// first. Near an edge of [area], the first four slide along the anchor instead
+/// of sticking out.
 List<Rect> _candidates(Offset anchor, Size size, Rect area, double gap) {
   final left = (anchor.dx - size.width / 2).clamp(
     area.left,
@@ -50,10 +51,14 @@ List<Rect> _candidates(Offset anchor, Size size, Rect area, double gap) {
     area.top,
     area.bottom - size.height,
   );
+  final above = anchor.dy - gap - size.height;
+  final below = anchor.dy + gap;
   return [
-    Offset(left, anchor.dy - gap - size.height) & size,
-    Offset(left, anchor.dy + gap) & size,
+    Offset(left, above) & size,
+    Offset(left, below) & size,
     Offset(anchor.dx + gap, top) & size,
     Offset(anchor.dx - gap - size.width, top) & size,
+    for (final y in [above, below])
+      for (final x in [anchor.dx, anchor.dx - size.width]) Offset(x, y) & size,
   ];
 }
