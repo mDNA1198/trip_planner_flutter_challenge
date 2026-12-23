@@ -1,18 +1,21 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trip_planner_flutter_challenge/domain/services/dijkstra_route_finder.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_cubit.dart';
 import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_page.dart';
 
+import 'fake_tile_provider.dart';
 import 'fake_trip_repository.dart';
 
 /// Shows the whole screen with a real cubit, so tests check what the user sees
 /// and not how the widgets are divided.
 Future<TripPlannerCubit> pumpTripPlanner(
   WidgetTester tester,
-  FakeTripRepository repository,
-) async {
+  FakeTripRepository repository, {
+  TileProvider Function() createTileProvider = FakeTileProvider.new,
+}) async {
   final cubit = TripPlannerCubit(
     repository: repository,
     createRouteFinder: DijkstraRouteFinder.new,
@@ -22,7 +25,10 @@ Future<TripPlannerCubit> pumpTripPlanner(
 
   await tester.pumpWidget(
     MaterialApp(
-      home: BlocProvider.value(value: cubit, child: const TripPlannerPage()),
+      home: BlocProvider.value(
+        value: cubit,
+        child: TripPlannerPage(createTileProvider: createTileProvider),
+      ),
     ),
   );
   return cubit;
