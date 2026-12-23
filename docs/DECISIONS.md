@@ -4,12 +4,7 @@ Accepted decisions guide the code and tests. Never treat an `Open` item as settl
 
 ## Open
 
-| ID | Topic | Question | Proposal |
-|---|---|---|---|
-| Q3 | Planning | Deadline and time budget? | None |
-| Q11 | Tech | State management? | `flutter_bloc`, using Cubit |
-| Q12 | Tech | Map? | `flutter_map` with OpenStreetMap tiles |
-| Q18 | Tech | Other packages? | `http`, `latlong2`, `flutter_svg`, `collection` |
+None at the moment.
 
 ## Accepted
 
@@ -37,6 +32,10 @@ Accepted decisions guide the code and tests. Never treat an `Open` item as settl
 |---|---|---|
 | Q1 | The API comes from the zip in the repository | Contract in [API.md](API.md) |
 | Q2 | Demo on the Android emulator | The toolchain is set up |
+| Q3 | Deadline is end of day, 2026-12-24 | Set by the owner |
+| Q11 | `flutter_bloc`, using Cubit | Explicit states that are testable without widgets |
+| Q12 | `flutter_map` with OpenStreetMap tiles | No API key needed |
+| Q18 | `http`, `latlong2`, `flutter_svg`, `collection` | Reasons in [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Q13 | Submilestone pull requests into `pre-prod`, promoted to `main` per milestone | Manual review of every step; see [WORKFLOW.md](WORKFLOW.md) |
 | Q14 | Submit the GitHub repository, including AI planning files; explain AI use in the README | The task allows AI, and the submission should show how it was used |
 | Q15 | The repository is public | Confirmed by the owner |
