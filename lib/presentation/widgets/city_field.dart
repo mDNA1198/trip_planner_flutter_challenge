@@ -100,11 +100,15 @@ class _CityFieldState extends State<CityField> {
 
   Iterable<String> _suggestionsFor(TextEditingValue value) {
     final query = _normalise(value.text);
+    // First, because submitting picks the first suggestion. Another city can
+    // differ from it only in upper and lower case.
+    final named = _cityNamed(value.text);
     bool startsWithQuery(String city) => _normalise(city).startsWith(query);
     final matches = widget.cities.where(
-      (city) => _normalise(city).contains(query),
+      (city) => city != named && _normalise(city).contains(query),
     );
     return [
+      ?named,
       ...matches.where(startsWithQuery),
       ...matches.where((city) => !startsWithQuery(city)),
     ];
