@@ -42,6 +42,9 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 - [x] **M7.3 Folder dependencies (N2):** `widgets/` no longer depends on the screen, import rules checked by a test
 - [x] **M7.4 Failures without HTTP (N2):** the status code stays in the data layer
 
+## M8: Test review
+- [x] **M8.1 Coverage (N4):** tests for every line and branch that can be executed
+
 If time runs short, cut the B2 work in M6.1 first, then pull-to-refresh. Do not cut tests or the README.
 
 ## Risks
