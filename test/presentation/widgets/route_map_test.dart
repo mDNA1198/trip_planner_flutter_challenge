@@ -2,6 +2,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trip_planner_flutter_challenge/domain/entities/trip_route.dart';
+import 'package:trip_planner_flutter_challenge/presentation/map/map_tile_source.dart';
+import 'package:trip_planner_flutter_challenge/presentation/widgets/route_map.dart';
 
 import '../../support/connections.dart';
 import '../../support/fake_tile_provider.dart';
@@ -124,6 +127,33 @@ void main() {
 
     expect(camera(tester).zoom, lessThanOrEqualTo(12));
     expectStopsVisible(tester, ['Gamma', 'Delta']);
+  });
+
+  testWidgets('takes its tiles and their credit from the given source', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RouteMap(
+            route: TripRoute([connection('Alpha', 'Beta', 1, toAt: _beta)]),
+            tiles: const MapTileSource(
+              urlTemplate: 'https://tiles.test/{z}/{x}/{y}.png',
+              credit: '© Test tiles',
+              userAgentPackageName: 'test.app',
+              createTileProvider: FakeTileProvider.new,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final layer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(layer.urlTemplate, 'https://tiles.test/{z}/{x}/{y}.png');
+    expect(layer.tileProvider.headers['User-Agent'], contains('test.app'));
+    expect(find.text('© Test tiles'), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap'), findsNothing);
   });
 
   testWidgets('credits OpenStreetMap and identifies the app to it', (
