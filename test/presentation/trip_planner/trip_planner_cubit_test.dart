@@ -514,4 +514,33 @@ void main() {
 
     expect(cubit.state, isA<TripPlannerLoading>());
   });
+
+  group('swapping the cities', () {
+    test('exchanges them and removes the result, without searching', () async {
+      await loadConnections();
+      cubit
+        ..selectDeparture('Alpha')
+        ..selectDestination('Gamma')
+        ..search();
+      expect(cubit.state, isA<TripPlannerResult>());
+
+      cubit.swapCities();
+
+      expect(cubit.state, isA<TripPlannerReady>());
+      expect(data().departure, 'Gamma');
+      expect(data().destination, 'Alpha');
+    });
+
+    test('does nothing until two different cities are chosen', () async {
+      cubit.swapCities();
+      expect(cubit.state, isA<TripPlannerLoading>());
+
+      await loadConnections();
+      cubit
+        ..selectDeparture('Alpha')
+        ..swapCities();
+      expect(data().departure, 'Alpha');
+      expect(data().destination, isNull);
+    });
+  });
 }
