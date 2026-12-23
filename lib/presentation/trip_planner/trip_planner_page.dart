@@ -16,16 +16,65 @@ import 'trip_planner_state.dart';
 
 /// The app's single screen. Search, results, carousel and map all live here
 /// because the brief asks for the route, its price and the map together.
-class TripPlannerPage extends StatelessWidget {
+class TripPlannerPage extends StatefulWidget {
   const TripPlannerPage({super.key, required this.mapTiles});
 
   final MapTileSource mapTiles;
+
+  @override
+  State<TripPlannerPage> createState() => _TripPlannerPageState();
+}
+
+class _TripPlannerPageState extends State<TripPlannerPage> {
+  /// Far enough that the search form is mostly out of view.
+  static const _minOffsetForButton = 200.0;
+
+  final _scrollController = ScrollController();
+  var _isScrolledDown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScrolled);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScrolled() {
+    final isScrolledDown = _scrollController.offset > _minOffsetForButton;
+    if (isScrolledDown != _isScrolledDown) {
+      setState(() => _isScrolledDown = isScrolledDown);
+    }
+  }
+
+  void _scrollToTop() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scrollController.jumpTo(0);
+    } else {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<TripPlannerCubit>();
     return Scaffold(
       appBar: AppBar(title: const Text('Trip Planner')),
+      floatingActionButton: _isScrolledDown
+          ? FloatingActionButton.small(
+              tooltip: 'Scroll to top',
+              onPressed: _scrollToTop,
+              child: const Icon(Icons.arrow_upward),
+            )
+          : null,
       body: SafeArea(
         child: BlocBuilder<TripPlannerCubit, TripPlannerState>(
           builder: (context, state) => switch (state) {
@@ -42,7 +91,11 @@ class TripPlannerPage extends StatelessWidget {
             TripPlannerError(:final failure) => _FullScreen(
               child: LoadFailureView(failure: failure, onRetry: cubit.load),
             ),
-            TripPlannerLoaded() => _LoadedView(state, mapTiles),
+            TripPlannerLoaded() => _LoadedView(
+              state,
+              widget.mapTiles,
+              _scrollController,
+            ),
           },
         ),
       ),
@@ -76,10 +129,11 @@ class _LoadingView extends StatelessWidget {
 }
 
 class _LoadedView extends StatefulWidget {
-  const _LoadedView(this.state, this.mapTiles);
+  const _LoadedView(this.state, this.mapTiles, this.scrollController);
 
   final TripPlannerLoaded state;
   final MapTileSource mapTiles;
+  final ScrollController scrollController;
 
   @override
   State<_LoadedView> createState() => _LoadedViewState();
@@ -130,6 +184,7 @@ class _LoadedViewState extends State<_LoadedView> {
     // Not a lazy list: that would drop half-typed text when the form scrolls
     // out of view.
     return SingleChildScrollView(
+      controller: widget.scrollController,
       // Always, because a page that fits the screen can be pulled down as well.
       physics: _isMovingMap
           ? const NeverScrollableScrollPhysics()

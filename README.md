@@ -98,7 +98,7 @@ All decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
 On 2026-12-23, with Flutter 3.50.4:
 
 - `flutter analyze`: no issues
-- `flutter test`: 314 passed
+- `flutter test`: 347 passed
 - `flutter test --coverage --branch-coverage`: every line and branch that can be executed is covered
 - Manual tests: 79 cases, including faulty servers and unusual data, recorded in [docs/MANUAL_TESTS.md](docs/MANUAL_TESTS.md)
 

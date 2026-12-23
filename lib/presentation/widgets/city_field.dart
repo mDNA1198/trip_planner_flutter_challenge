@@ -116,14 +116,16 @@ class _CityFieldState extends State<CityField> {
 
   String _normalise(String text) => text.trim().toLowerCase();
 
-  /// Explained only after leaving the field: while typing, every name is
-  /// incomplete at first.
+  /// Text that matches nothing is explained at once, where the suggestions
+  /// would be. An incomplete name is only explained after leaving the field,
+  /// because while typing every name is incomplete at first.
   String? get _unknownCityText {
-    final isUnknown =
-        !_focusNode.hasFocus &&
-        _controller.text.trim().isNotEmpty &&
-        widget.selected == null;
-    return isUnknown ? 'Choose a city from the list' : null;
+    final query = _normalise(_controller.text);
+    if (query.isEmpty || widget.selected != null) return null;
+    if (!widget.cities.any((city) => _normalise(city).contains(query))) {
+      return 'No such city';
+    }
+    return _focusNode.hasFocus ? null : 'Choose a city from the list';
   }
 
   @override
@@ -134,33 +136,35 @@ class _CityFieldState extends State<CityField> {
       optionsBuilder: _suggestionsFor,
       onSelected: (_) => _focusNode.unfocus(),
       fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
-        return TextField(
-          controller: controller,
-          focusNode: focusNode,
-          autocorrect: false,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          // Submitting picks the highlighted suggestion. In an empty field
-          // that would choose a city the user never asked for.
-          onSubmitted: (text) {
-            if (text.trim().isNotEmpty) onSubmitted();
-          },
-          decoration: InputDecoration(
-            label: Text(widget.label, semanticsLabel: widget.semanticLabel),
-            hintText: 'Choose a city',
-            prefixIcon: Icon(widget.icon),
-            suffixIcon: ValueListenableBuilder(
-              valueListenable: controller,
-              builder: (_, value, _) => value.text.isEmpty
-                  ? const SizedBox.shrink()
+        // Rebuilt for every change of the text, which decides about the message
+        // and the clear button.
+        return ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => TextField(
+            controller: controller,
+            focusNode: focusNode,
+            autocorrect: false,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            // Submitting picks the highlighted suggestion. In an empty field
+            // that would choose a city the user never asked for.
+            onSubmitted: (text) {
+              if (text.trim().isNotEmpty) onSubmitted();
+            },
+            decoration: InputDecoration(
+              label: Text(widget.label, semanticsLabel: widget.semanticLabel),
+              hintText: 'Choose a city',
+              prefixIcon: Icon(widget.icon),
+              suffixIcon: controller.text.isEmpty
+                  ? null
                   : IconButton(
                       // Names the field, because there are two such buttons.
                       tooltip: 'Clear ${widget.semanticLabel.toLowerCase()}',
                       icon: const Icon(Icons.close),
                       onPressed: controller.clear,
                     ),
+              errorText: widget.errorText ?? _unknownCityText,
             ),
-            errorText: widget.errorText ?? _unknownCityText,
           ),
         );
       },
