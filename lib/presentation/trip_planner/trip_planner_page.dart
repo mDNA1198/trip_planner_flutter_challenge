@@ -195,7 +195,7 @@ class _LoadedViewState extends State<_LoadedView> {
           },
           // Not inside a section: its cards scroll to the edge of the screen.
           DestinationCarousel(
-            destinations: state.data.destinations,
+            destinations: state.data.offeredDestinations,
             selected: state.data.destination,
             onSelected: cubit.selectDestination,
             onRetry: cubit.loadDestinations,

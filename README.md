@@ -79,7 +79,7 @@ For V cities and E connections:
 | Connections are one-way | Return prices differ in the data, so a return flight is never assumed |
 | `/cities` is only needed for the carousel | If it fails, searching still works |
 | Searching starts from a button | One more tap, but no result appears while the user is still choosing |
-| One finger on the map scrolls the page, two move the map | The page never gets stuck on the map, but moving it is less obvious |
+| One finger on the map scrolls the page, and moves the map only when it is zoomed in | The page does not get stuck on the map, but the same gesture does two things |
 | A refresh keeps the search, and a failed one keeps the old data | The data can be older than it looks, so a message says that the refresh failed |
 | OpenStreetMap tiles | No API key, but the public server is not meant for heavy production use |
 | No currency | The API does not supply one |
@@ -91,7 +91,7 @@ All decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
 On 2026-12-23, with Flutter 3.50.4:
 
 - `flutter analyze`: no issues
-- `flutter test`: 302 passed
+- `flutter test`: 309 passed
 - `flutter test --coverage --branch-coverage`: every line and branch that can be executed is covered
 - Manual tests: 79 cases, including faulty servers and unusual data, recorded in [docs/MANUAL_TESTS.md](docs/MANUAL_TESTS.md)
 
