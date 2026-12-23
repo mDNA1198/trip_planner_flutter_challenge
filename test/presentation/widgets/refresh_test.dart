@@ -233,7 +233,7 @@ void main() {
     await pumpLoaded(tester);
     await enterCity(tester, 'From', 'Alpha');
     await enterCity(tester, 'To', 'Gamma');
-    expect(find.text('Choose a city from the list'), findsOneWidget);
+    expect(find.text('No such city'), findsOneWidget);
 
     await pullFrom(tester, tester.getCenter(title) + const Offset(0, 60));
     repository
@@ -246,10 +246,10 @@ void main() {
     expect(
       find.descendant(
         of: cityField('From'),
-        matching: find.text('Choose a city from the list'),
+        matching: find.text('No such city'),
       ),
       findsOneWidget,
     );
-    expect(find.text('Choose a city from the list'), findsOneWidget);
+    expect(find.text('No such city'), findsOneWidget);
   });
 }

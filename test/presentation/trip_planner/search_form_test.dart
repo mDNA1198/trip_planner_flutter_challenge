@@ -77,10 +77,41 @@ void main() {
     expect(textIn(tester, 'From'), 'Port Vale');
   });
 
-  testWidgets('explains a name that is not in the data', (tester) async {
+  testWidgets('says at once that no city matches the text', (tester) async {
     await pumpForm(tester);
 
     await tester.enterText(cityField('To'), 'Nowhere');
+    await tester.pumpAndSettle();
+    expect(find.text('No such city'), findsOneWidget);
+
+    // The message stays after leaving the field, as it is still true.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.text('No such city'), findsOneWidget);
+    expect(data().destination, isNull);
+
+    await tester.enterText(cityField('To'), 'east');
+    await tester.pumpAndSettle();
+    expect(find.text('No such city'), findsNothing);
+    expect(find.text('Easton'), findsOneWidget);
+  });
+
+  testWidgets('does not call empty text an unknown city', (tester) async {
+    await pumpForm(tester);
+
+    for (final text in ['', '   ']) {
+      await tester.enterText(cityField('To'), text);
+      await tester.pumpAndSettle();
+      expect(find.text('No such city'), findsNothing);
+    }
+  });
+
+  testWidgets('explains an incomplete name after leaving the field', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+
+    await tester.enterText(cityField('To'), 'port');
     await tester.pumpAndSettle();
     expect(find.text('Choose a city from the list'), findsNothing);
 
