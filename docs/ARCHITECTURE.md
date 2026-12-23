@@ -14,10 +14,10 @@ lib/
   app/                      composition root, config, theme
   domain/
     entities/               City, Coordinates, Price, Connection, TripRoute
-    repositories/           abstract TripRepository, LoadedRecords
+    repositories/           abstract TripRepository, LoadedRecords, TripDataFailure
     services/               RouteFinder (interface), DijkstraRouteFinder
   data/
-    api/                    HTTP client wrapper, typed failures
+    api/                    HTTP client wrapper: timeout, failures, image URLs
     models/                 JSON parsing and validation
     repositories/           ApiTripRepository
   presentation/

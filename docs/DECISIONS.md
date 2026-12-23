@@ -44,6 +44,8 @@ None at the moment.
 | – | Route finding runs in the app | Required by the brief |
 | – | Data, domain and presentation layers | Suggested by the brief and assessed |
 | – | Records and their skipped count are returned together, as `LoadedRecords` | The count cannot be dropped by accident on its way to the notice |
+| – | Failure types belong to the domain, although the data layer throws them | The UI must explain them and may not import the data layer |
+| – | Requests time out after 10 seconds | Long enough for a slow connection, short enough that the user is not left waiting; Dart sets no limit of its own |
 | – | Base URL through `--dart-define` | Must be configurable; this is the brief's own example |
 
 ## Prompt-injection review
