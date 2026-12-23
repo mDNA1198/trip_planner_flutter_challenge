@@ -1,4 +1,5 @@
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/trip_route.dart';
@@ -6,7 +7,8 @@ import '../map/map_tile_source.dart';
 import '../map/route_geometry.dart';
 import 'panel.dart';
 
-/// The cheapest route on a map: a marker per stop and a line per leg.
+/// The cheapest route on a map: a marker per stop, and a line with an arrow
+/// per leg.
 class RouteMap extends StatelessWidget {
   const RouteMap({super.key, required this.route, required this.tiles});
 
@@ -186,20 +188,7 @@ class _FittedMapState extends State<_FittedMap> {
               Polyline(points: line, strokeWidth: 3, color: colors.primary),
           ],
         ),
-        MarkerLayer(
-          markers: [
-            for (final (index, stop) in _geometry.stops.indexed)
-              Marker(
-                point: stop.position,
-                width: 32,
-                height: 32,
-                child: _StopMarker(
-                  city: stop.city,
-                  isEndpoint: index == 0 || index == _geometry.stops.length - 1,
-                ),
-              ),
-          ],
-        ),
+        _RouteMarkers(_geometry),
         SimpleAttributionLayer(
           backgroundColor: colors.surfaceContainerLow,
           foregroundColor: colors.onSurface,
@@ -213,6 +202,83 @@ class _FittedMapState extends State<_FittedMap> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The stops, and an arrow on each leg that shows which way it is flown.
+class _RouteMarkers extends StatelessWidget {
+  const _RouteMarkers(this.geometry);
+
+  /// On a shorter leg, the arrow would touch the stops at its ends.
+  static const _minLegLength = 44.0;
+
+  final RouteGeometry geometry;
+
+  @override
+  Widget build(BuildContext context) {
+    // Rebuilds with every camera movement, because legs grow when zooming in.
+    final camera = MapCamera.of(context);
+    bool hasRoom(List<LatLng> line) =>
+        (camera.projectAtZoom(line.last) - camera.projectAtZoom(line.first))
+            .distance >=
+        _minLegLength;
+
+    final RouteGeometry(:stops, :lines, :arrows) = geometry;
+    return MarkerLayer(
+      markers: [
+        // First, so that they are drawn below the stops.
+        for (final (index, arrow) in arrows.indexed)
+          if (arrow != null && hasRoom(lines[index]))
+            Marker(
+              point: arrow.position,
+              width: _DirectionArrow.size,
+              height: _DirectionArrow.size,
+              child: _DirectionArrow(angle: arrow.angle),
+            ),
+        for (final (index, stop) in stops.indexed)
+          Marker(
+            point: stop.position,
+            width: 32,
+            height: 32,
+            child: _StopMarker(
+              city: stop.city,
+              isEndpoint: index == 0 || index == stops.length - 1,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DirectionArrow extends StatelessWidget {
+  const _DirectionArrow({required this.angle});
+
+  static const size = 22.0;
+
+  /// Clockwise from north, in radians.
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Transform.rotate(
+      angle: angle,
+      child: Icon(
+        Icons.navigation,
+        size: size,
+        color: colors.primary,
+        // An outline, so the arrow stands out from its own line.
+        shadows: [
+          for (final offset in const [
+            Offset(-1.5, 0),
+            Offset(1.5, 0),
+            Offset(0, -1.5),
+            Offset(0, 1.5),
+          ])
+            Shadow(color: colors.surfaceContainerLow, offset: offset),
+        ],
+      ),
     );
   }
 }
