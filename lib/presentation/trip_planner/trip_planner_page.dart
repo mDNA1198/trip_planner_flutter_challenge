@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../map/map_tile_source.dart';
 import '../widgets/destination_carousel.dart';
 import '../widgets/fade_in.dart';
 import '../widgets/load_failure_view.dart';
@@ -17,13 +17,9 @@ import 'trip_planner_state.dart';
 /// The app's single screen. Search, results, carousel and map all live here
 /// because the brief asks for the route, its price and the map together.
 class TripPlannerPage extends StatelessWidget {
-  const TripPlannerPage({
-    super.key,
-    this.createTileProvider = NetworkTileProvider.new,
-  });
+  const TripPlannerPage({super.key, required this.mapTiles});
 
-  /// Replaced in tests, which must not request real map tiles.
-  final TileProvider Function() createTileProvider;
+  final MapTileSource mapTiles;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +42,7 @@ class TripPlannerPage extends StatelessWidget {
             TripPlannerError(:final failure) => _FullScreen(
               child: LoadFailureView(failure: failure, onRetry: cubit.load),
             ),
-            TripPlannerLoaded() => _LoadedView(state, createTileProvider),
+            TripPlannerLoaded() => _LoadedView(state, mapTiles),
           },
         ),
       ),
@@ -80,10 +76,10 @@ class _LoadingView extends StatelessWidget {
 }
 
 class _LoadedView extends StatefulWidget {
-  const _LoadedView(this.state, this.createTileProvider);
+  const _LoadedView(this.state, this.mapTiles);
 
   final TripPlannerLoaded state;
-  final TileProvider Function() createTileProvider;
+  final MapTileSource mapTiles;
 
   @override
   State<_LoadedView> createState() => _LoadedViewState();
@@ -168,10 +164,7 @@ class _LoadedViewState extends State<_LoadedView> {
                         onPointerDown: _onMapTouched,
                         onPointerUp: _onMapReleased,
                         onPointerCancel: _onMapReleased,
-                        child: RouteMap(
-                          route: route,
-                          createTileProvider: widget.createTileProvider,
-                        ),
+                        child: RouteMap(route: route, tiles: widget.mapTiles),
                       ),
                     ),
                   ],

@@ -6,6 +6,7 @@ import '../domain/services/dijkstra_route_finder.dart';
 import '../presentation/trip_planner/trip_planner_cubit.dart';
 import '../presentation/trip_planner/trip_planner_page.dart';
 import 'app_theme.dart';
+import 'map_tiles.dart';
 
 /// Root widget: holds app-wide concerns such as the theme, and connects the
 /// screen to the services it needs.
@@ -26,7 +27,7 @@ class TripPlannerApp extends StatelessWidget {
           repository: repository,
           createRouteFinder: DijkstraRouteFinder.new,
         )..load(),
-        child: const TripPlannerPage(),
+        child: const TripPlannerPage(mapTiles: openStreetMapTiles),
       ),
     );
   }

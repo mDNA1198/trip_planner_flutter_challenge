@@ -11,7 +11,7 @@ presentation  ->  domain  <-  data
 ```
 lib/
   main.dart                 entry point
-  app/                      composition root, config, theme
+  app/                      composition root, config, map tiles, theme
   domain/
     entities/               City, Coordinates, Price, Connection, TripRoute
     repositories/           abstract TripRepository, LoadedRecords, TripDataFailure
@@ -22,7 +22,7 @@ lib/
     repositories/           ApiTripRepository
   presentation/
     trip_planner/           state holder, state classes, screen
-    map/                    where to draw a route, as plain functions
+    map/                    where to draw a route, and where map tiles come from
     widgets/                carousel, search form, result, map, status views
 test/                       mirrors lib/, plus fixtures/
 ```
