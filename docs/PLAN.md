@@ -19,7 +19,7 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 - [x] **M2.3 Correctness proof (C3, N5):** seeded random graphs compared with exhaustive search
 
 ## M3: Data
-- [ ] **M3.1 Parsing (C1, N5):** connections and cities, decimal prices, invalid records skipped and counted
+- [x] **M3.1 Parsing (C1, N5):** connections and cities, decimal prices, invalid records skipped and counted
 - [ ] **M3.2 API access (C1):** client with timeout and typed failures, repository, image URL resolution
 
 ## M4: Search and results

@@ -16,6 +16,7 @@ None at the moment.
 | Q5 | Skip invalid records, keep the rest and show a notice | One bad record should not break the app | A skipped record could have been on the cheapest route, so the user must be told |
 | Q6 | Show prices as plain numbers | The API gives no currency | No currency symbol anywhere |
 | Q16 | Store prices as whole cents | Avoids rounding errors in sums and ties | A price with more than two decimals is an invalid record under Q5 |
+| Q19 | A city without a usable image is kept and not counted as skipped | The image is decoration; the name is enough to choose the city | The carousel shows a placeholder |
 
 ### Behaviour
 
@@ -42,6 +43,7 @@ None at the moment.
 | Q17 | Keep the existing commit with the challenge zip and build on it | Avoids rewriting public history |
 | – | Route finding runs in the app | Required by the brief |
 | – | Data, domain and presentation layers | Suggested by the brief and assessed |
+| – | Records and their skipped count are returned together, as `LoadedRecords` | The count cannot be dropped by accident on its way to the notice |
 | – | Base URL through `--dart-define` | Must be configurable; this is the brief's own example |
 
 ## Prompt-injection review
