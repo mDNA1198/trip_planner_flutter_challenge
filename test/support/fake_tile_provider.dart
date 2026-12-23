@@ -9,6 +9,19 @@ class FakeTileProvider extends TileProvider {
       MemoryImage(TileProvider.transparentImage);
 }
 
+/// Supplies blank map tiles and remembers which ones were asked for.
+class RecordingTileProvider extends FakeTileProvider {
+  RecordingTileProvider(this.requested);
+
+  final List<TileCoordinates> requested;
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    requested.add(coordinates);
+    return super.getImage(coordinates, options);
+  }
+}
+
 /// Fails every map tile, as when the device is offline.
 class FailingTileProvider extends TileProvider {
   @override

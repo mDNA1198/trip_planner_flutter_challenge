@@ -28,6 +28,7 @@ class RouteMap extends StatelessWidget {
               key: ValueKey((route, constraints.maxWidth)),
               route: route,
               tiles: tiles,
+              width: constraints.maxWidth,
             ),
           ),
         ),
@@ -41,10 +42,18 @@ class RouteMap extends StatelessWidget {
 const _minZoom = -1.0;
 
 class _FittedMap extends StatefulWidget {
-  const _FittedMap({super.key, required this.route, required this.tiles});
+  const _FittedMap({
+    super.key,
+    required this.route,
+    required this.tiles,
+    required this.width,
+  });
+
+  static const height = 280.0;
 
   final TripRoute route;
   final MapTileSource tiles;
+  final double width;
 
   @override
   State<_FittedMap> createState() => _FittedMapState();
@@ -55,7 +64,32 @@ class _FittedMapState extends State<_FittedMap> {
   /// disposes it.
   late final _tileProvider = widget.tiles.createTileProvider();
   late final _geometry = RouteGeometry.of(widget.route);
+  late final _initialCamera = _fitCamera();
   var _hasFailedTiles = false;
+
+  /// Calculated here, because `MapOptions.initialCameraFit` is only applied
+  /// after the first frame. Until then the map would load tiles for a default
+  /// place that is never shown, and report them as missing if they fail.
+  MapCamera _fitCamera() =>
+      CameraFit.coordinates(
+        coordinates: _geometry.points,
+        // Room for the markers, and for the attribution below them.
+        padding: const EdgeInsets.fromLTRB(32, 32, 32, 44),
+        // Stops close together, or at the same place, still need some
+        // surroundings to be recognisable.
+        maxZoom: 10,
+        minZoom: _minZoom,
+      ).fit(
+        MapCamera(
+          crs: const Epsg3857(),
+          center: _geometry.points.first,
+          zoom: 0,
+          rotation: 0,
+          // Without it, the fit does not go below 0.
+          minZoom: _minZoom,
+          nonRotatedSize: Size(widget.width, _FittedMap.height),
+        ),
+      );
 
   void _onTileError(TileImage _, Object _, StackTrace? _) {
     // Usually many tiles fail together, and one message covers them all.
@@ -81,7 +115,10 @@ class _FittedMapState extends State<_FittedMap> {
           excludeSemantics: true,
           image: true,
           label: '$_description Map data ${widget.tiles.credit}',
-          child: SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
+          child: SizedBox(
+            height: _FittedMap.height,
+            child: _buildMap(theme.colorScheme),
+          ),
         ),
         if (_hasFailedTiles)
           Padding(
@@ -101,15 +138,8 @@ class _FittedMapState extends State<_FittedMap> {
   Widget _buildMap(ColorScheme colors) {
     return FlutterMap(
       options: MapOptions(
-        initialCameraFit: CameraFit.coordinates(
-          coordinates: _geometry.points,
-          // Room for the markers, and for the attribution below them.
-          padding: const EdgeInsets.fromLTRB(32, 32, 32, 44),
-          // Stops close together, or at the same place, still need some
-          // surroundings to be recognisable.
-          maxZoom: 10,
-          minZoom: _minZoom,
-        ),
+        initialCenter: _initialCamera.center,
+        initialZoom: _initialCamera.zoom,
         minZoom: _minZoom,
         maxZoom: 18,
         backgroundColor: colors.surfaceContainerLow,

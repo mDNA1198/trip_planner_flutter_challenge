@@ -89,4 +89,4 @@ No packages for dependency injection, routing, code generation or value equality
 | Unit, data | Valid and malformed JSON, HTTP errors, timeouts |
 | Unit, state | Every state transition, retry |
 | Widget | Search, results, carousel prefill, each status view |
-| Manual | Real API and map on at least one device |
+| Manual | Real API and map on the Android emulator, faulty servers and unusual data; see [MANUAL_TESTS.md](MANUAL_TESTS.md) |

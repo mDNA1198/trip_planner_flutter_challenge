@@ -126,6 +126,31 @@ void main() {
     expect(textIn(tester, 'From'), 'Northport');
   });
 
+  testWidgets('submitting a full name chooses that city, not a similar one', (
+    tester,
+  ) async {
+    final repository = FakeTripRepository();
+    cubit = await pumpTripPlanner(tester, repository);
+    // Unusual, but names are the only thing that identifies a city.
+    repository
+      ..answerConnections([
+        connection('easton', 'Easton', 10),
+        connection('Easton', 'EASTON', 10),
+      ])
+      ..answerCities([]);
+    await tester.pumpAndSettle();
+
+    for (final city in ['easton', 'Easton', 'EASTON']) {
+      await tester.enterText(cityField('From'), city);
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(data().departure, city);
+      expect(textIn(tester, 'From'), city);
+    }
+  });
+
   testWidgets('submitting an empty field does not choose a city', (
     tester,
   ) async {
