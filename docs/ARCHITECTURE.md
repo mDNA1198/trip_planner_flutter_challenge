@@ -25,6 +25,7 @@ lib/
     map/                    where to draw a route, and where map tiles come from
     widgets/                city field, result, map, status views; independent of the screen
 test/                       mirrors lib/, plus fixtures/
+tool/                       generator for the large test dataset
 ```
 
 - **Domain** is pure Dart, so route finding is tested without Flutter or HTTP.
@@ -56,7 +57,7 @@ Dijkstra requires non-negative weights, so negative prices must be rejected duri
 
 Prices are held as integer cents, which avoids floating-point drift in sums and ties. A price with more than two decimals is an invalid record.
 
-**Correctness check:** a property test compares results with an exhaustive search on small, seeded random graphs.
+**Correctness check:** a property test compares results with an exhaustive search on small, seeded random graphs. On the generated dataset with 2,500 connections, which is too large for that, results are compared with Bellman-Ford.
 
 ## Dependencies
 
