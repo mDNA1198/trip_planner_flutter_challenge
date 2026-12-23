@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter only declares this for debug and profile builds. Release builds
+         need it too, for the connections API and the map tiles. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="trip_planner_flutter_challenge"
+        android:label="Trip Planner"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

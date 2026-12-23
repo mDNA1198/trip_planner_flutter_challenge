@@ -1,6 +1,6 @@
 # Architecture
 
-Status: the package choices are still proposed; see [DECISIONS.md](DECISIONS.md). The API contract is confirmed in [API.md](API.md).
+Decisions behind this design are in [DECISIONS.md](DECISIONS.md), and the API contract is in [API.md](API.md).
 
 ## Layers
 
@@ -54,7 +54,7 @@ Prices are held as integer cents, which avoids floating-point drift in sums and 
 
 **Correctness check:** a property test compares results with an exhaustive search on small, seeded random graphs.
 
-## Proposed dependencies
+## Dependencies
 
 Versions are the latest on pub.dev on 2026-12-22.
 
@@ -71,7 +71,7 @@ No packages for dependency injection, routing, code generation or value equality
 
 ## Platform setup needed
 
-- **Android:** cleartext HTTP in the debug manifest. `INTERNET` exists only in the debug and profile manifests, so a release build also needs it in `main`.
+- **Android (done):** `INTERNET` is declared in the main manifest, because Flutter only adds it to debug and profile builds. No cleartext setting is needed: `package:http` uses Dart's own sockets on Android, which do not apply the platform's cleartext policy. Checked on an API 37 emulator.
 - **macOS:** add the `network.client` entitlement; only `network.server` is present, in debug.
 - **iOS:** `Info.plist` has no App Transport Security entry. Check whether local HTTP needs one, especially on a physical device.
 - **Image URLs:** `/cities` returns relative paths, so resolve them against the configured base URL.
