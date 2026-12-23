@@ -109,6 +109,9 @@ class _FittedMapState extends State<_FittedMap> {
         minZoom: _minZoom,
         maxZoom: 18,
         backgroundColor: colors.surfaceContainerLow,
+        backgroundGridOptions: PlaceholderGridOptions(
+          color: colors.outlineVariant,
+        ),
         interactionOptions: const InteractionOptions(
           // One finger, or the mouse wheel, scrolls the page instead of the
           // map. Moving the map takes two fingers.
