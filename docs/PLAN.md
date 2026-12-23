@@ -16,7 +16,7 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 ## M2: Route finding
 - [x] **M2.1 Entities (N2):** cities, coordinates, connections, price in whole cents, route total
 - [x] **M2.2 Cheapest route (C3, C6):** direct, multi-leg, multi-leg cheaper than direct, ties, cycles, repeated pairs, one-way, no route
-- [ ] **M2.3 Correctness proof (C3, N5):** seeded random graphs compared with exhaustive search
+- [x] **M2.3 Correctness proof (C3, N5):** seeded random graphs compared with exhaustive search
 
 ## M3: Data
 - [ ] **M3.1 Parsing (C1, N5):** connections and cities, decimal prices, invalid records skipped and counted
