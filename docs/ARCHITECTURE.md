@@ -22,7 +22,7 @@ lib/
     repositories/           ApiTripRepository
   presentation/
     trip_planner/           state holder, state classes, screen, search form, carousel
-    map/                    where to draw a route, and where map tiles come from
+    map/                    where to draw a route and its names, and where map tiles come from
     widgets/                city field, result, map, status views; independent of the screen
 test/                       mirrors lib/, plus fixtures/
 tool/                       generator for the large test dataset
