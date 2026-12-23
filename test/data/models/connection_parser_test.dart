@@ -123,19 +123,22 @@ void main() {
     test('skips a price too large for a double', () {
       // Valid JSON that Dart decodes to infinity.
       final json = jsonEncode({
-        'connections': [connectionJson(price: 12345)],
+        'connections': [connectionJson(), connectionJson(price: 12345)],
       }).replaceFirst('12345', '1e999');
 
       expect(parseConnections(jsonDecode(json)).skippedCount, 1);
     });
 
-    test('counts every skipped record when none is valid', () {
-      final result = parseConnections({
-        'connections': [null, connectionJson(price: -1)],
-      });
+    test('accepts an empty list', () {
+      expect(parseConnections({'connections': []}).records, isEmpty);
+    });
 
-      expect(result.records, isEmpty);
-      expect(result.skippedCount, 2);
+    test('rejects the whole payload when no record is valid', () {
+      final payload = {
+        'connections': [null, connectionJson(price: -1)],
+      };
+
+      expect(() => parseConnections(payload), throwsFormatException);
     });
 
     for (final payload in <Object?>[

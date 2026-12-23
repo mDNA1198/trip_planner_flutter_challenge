@@ -78,6 +78,26 @@ void main() {
       expect((await repository.fetchCities()).records, hasLength(1));
     });
 
+    test('reports a list without any valid record as invalid data', () async {
+      final repository = _repository({
+        '/connections': {
+          'connections': [connectionJson(price: -1)],
+        },
+        '/cities': {
+          'cities': [null],
+        },
+      });
+
+      await expectLater(
+        repository.fetchConnections(),
+        throwsA(isA<InvalidDataFailure>()),
+      );
+      await expectLater(
+        repository.fetchCities(),
+        throwsA(isA<InvalidDataFailure>()),
+      );
+    });
+
     test('reports valid JSON of the wrong shape as invalid data', () async {
       final repository = _repository({'/connections': [], '/cities': {}});
 
