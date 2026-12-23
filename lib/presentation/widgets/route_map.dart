@@ -27,16 +27,13 @@ class RouteMap extends StatelessWidget {
         padding: const EdgeInsets.all(1),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(19),
-          child: SizedBox(
-            height: 280,
-            child: LayoutBuilder(
-              builder: (context, constraints) => _FittedMap(
-                // The camera is fitted when a map is created, so another route
-                // or another size, such as after a rotation, gets a new map.
-                key: ValueKey((route, constraints.biggest)),
-                route: route,
-                createTileProvider: createTileProvider,
-              ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => _FittedMap(
+              // The camera is fitted when a map is created, so another route or
+              // another width, such as after a rotation, gets a new map.
+              key: ValueKey((route, constraints.maxWidth)),
+              route: route,
+              createTileProvider: createTileProvider,
             ),
           ),
         ),
@@ -44,6 +41,10 @@ class RouteMap extends StatelessWidget {
     );
   }
 }
+
+/// Below 0, where the whole world is 256 pixels wide, because a route can go
+/// most of the way around it and a small phone still has to show all of it.
+const _minZoom = -1.0;
 
 class _FittedMap extends StatefulWidget {
   const _FittedMap({
@@ -64,10 +65,36 @@ class _FittedMapState extends State<_FittedMap> {
   /// disposes it.
   late final _tileProvider = widget.createTileProvider();
   late final _geometry = RouteGeometry.of(widget.route);
+  var _hasFailedTiles = false;
+
+  void _onTileError(TileImage _, Object _, StackTrace? _) {
+    // Usually many tiles fail together, and one message covers them all.
+    if (mounted && !_hasFailedTiles) setState(() => _hasFailedTiles = true);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
+        if (_hasFailedTiles)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Text(
+              'Some of the map background could not be loaded. '
+              'The route itself is complete.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMap(ColorScheme colors) {
     return FlutterMap(
       options: MapOptions(
         initialCameraFit: CameraFit.coordinates(
@@ -77,8 +104,9 @@ class _FittedMapState extends State<_FittedMap> {
           // Stops close together, or at the same place, still need some
           // surroundings to be recognisable.
           maxZoom: 10,
+          minZoom: _minZoom,
         ),
-        minZoom: 0,
+        minZoom: _minZoom,
         maxZoom: 18,
         backgroundColor: colors.surfaceContainerLow,
         interactionOptions: const InteractionOptions(
@@ -98,8 +126,12 @@ class _FittedMapState extends State<_FittedMap> {
           // OpenStreetMap requires apps to identify themselves.
           userAgentPackageName: 'com.example.trip_planner_flutter_challenge',
           tileProvider: _tileProvider,
+          errorTileCallback: _onTileError,
         ),
         PolylineLayer(
+          // Off, because it fails on longitudes beyond 180°. It only saves
+          // work for lines with very many points.
+          cullingMargin: null,
           polylines: [
             for (final line in _geometry.lines)
               Polyline(points: line, strokeWidth: 3, color: colors.primary),
