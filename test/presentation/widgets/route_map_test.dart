@@ -38,6 +38,8 @@ void main() {
         connection('West', 'East', 1, fromAt: (34, -118), toAt: (35, 140)),
         connection('East', 'South', 1, fromAt: (35, 140), toAt: (-34, 18)),
         connection('South', 'Far', 1, fromAt: (-34, 18), toAt: (-10, -50)),
+        // By now more than once around, which only fits below zoom level 0.
+        connection('Far', 'Beyond', 1, fromAt: (-10, -50), toAt: (0, -170)),
       ])
       ..answerCities([]);
     await tester.pumpAndSettle();
@@ -227,14 +229,14 @@ void main() {
     expect(line.points, const [LatLng(34, -118), LatLng(35, -220)]);
   });
 
-  testWidgets('fits a route around most of the world on a small screen', (
+  testWidgets('fits a route around the whole world on a small screen', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 1200);
     addTearDown(tester.view.reset);
     await pumpLoaded(tester);
-    await search(tester, 'West', 'Far');
+    await search(tester, 'West', 'Beyond');
 
     final area = tester.getRect(map);
     // The world repeats when it is smaller than the map, so a stop may be
@@ -248,6 +250,22 @@ void main() {
         expect((Offset.zero & area.size).contains(offset), isTrue);
       }
     }
+  });
+
+  testWidgets('only requests tiles for the area it shows', (tester) async {
+    final requested = <TileCoordinates>[];
+    await pumpLoaded(
+      tester,
+      createTileProvider: () => RecordingTileProvider(requested),
+    );
+    await search(tester, 'Alpha', 'Gamma');
+
+    // The map package starts at a place of its own, close up. Tiles from there
+    // are never seen, but would count as failed when the device is offline.
+    expect(requested, isNotEmpty);
+    expect(requested.map((tile) => tile.z).toSet(), {
+      camera(tester).zoom.round(),
+    });
   });
 
   testWidgets('still draws the route when map tiles fail', (tester) async {
