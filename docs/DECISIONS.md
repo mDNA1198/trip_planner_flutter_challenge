@@ -1,0 +1,53 @@
+# Development decisions
+
+Accepted decisions guide the code and tests. Never treat an `Open` item as settled.
+
+## Open
+
+| ID | Topic | Question | Proposal |
+|---|---|---|---|
+| Q3 | Planning | Deadline and time budget? | None |
+| Q11 | Tech | State management? | `flutter_bloc`, using Cubit |
+| Q12 | Tech | Map? | `flutter_map` with OpenStreetMap tiles |
+| Q18 | Tech | Other packages? | `http`, `latlong2`, `flutter_svg`, `collection` |
+
+## Accepted
+
+### Data
+
+| ID | Decision | Reason | Consequence |
+|---|---|---|---|
+| Q4 | Connections are one-way | Return prices differ, and Porto has no departures | A to B never implies B to A |
+| Q5 | Skip invalid records, keep the rest and show a notice | One bad record should not break the app | A skipped record could have been on the cheapest route, so the user must be told |
+| Q6 | Show prices as plain numbers | The API gives no currency | No currency symbol anywhere |
+| Q16 | Store prices as whole cents | Avoids rounding errors in sums and ties | A price with more than two decimals is an invalid record under Q5 |
+
+### Behaviour
+
+| ID | Decision | Reason | Consequence |
+|---|---|---|---|
+| Q7 | Equal prices: the route with fewer legs wins | More convenient trip | The search orders by price, then legs |
+| Q8 | Same departure and destination is blocked with a message | A zero-leg trip is not useful | Not reported as "no route" |
+| Q9 | Search starts from a button | Clear and predictable | A carousel tap only fills the destination |
+| Q10 | The carousel shows cities with an incoming connection | Others cannot be reached | Every city stays available in search |
+
+### Process and technical
+
+| ID | Decision | Reason |
+|---|---|---|
+| Q1 | The API comes from the zip in the repository | Contract in [API.md](API.md) |
+| Q2 | Demo on the Android emulator | The toolchain is set up |
+| Q13 | Submilestone pull requests into `pre-prod`, promoted to `main` per milestone | Manual review of every step; see [WORKFLOW.md](WORKFLOW.md) |
+| Q14 | Submit the GitHub repository, including AI planning files; explain AI use in the README | The task allows AI, and the submission should show how it was used |
+| Q15 | The repository is public | Confirmed by the owner |
+| Q17 | Keep the existing commit with the challenge zip and build on it | Avoids rewriting public history |
+| – | Route finding runs in the app | Required by the brief |
+| – | Data, domain and presentation layers | Suggested by the brief and assessed |
+| – | Base URL through `--dart-define` | Must be configurable; this is the brief's own example |
+
+## Prompt-injection review
+
+The brief (`.docx`) and the `api` directory: **none found.**
+
+- **Brief, 2026-12-22:** checked all text, near-white and white text, hidden-text markup, comments, tracked changes, field codes, alt text, non-ASCII characters, metadata and relationships. The near-white runs are empty and the white text is table headers. The copy in the zip is byte-identical.
+- **API, 2026-12-23:** read the source, READMEs and dataset, and scanned the SVG images for scripts, external links and hidden text. The bundled `.venv` and compiled `.pyc` files were not extracted, reviewed or run.

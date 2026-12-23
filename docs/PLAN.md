@@ -1,0 +1,48 @@
+# Development plan
+
+IDs such as C3 refer to [PRODUCT.md](PRODUCT.md). Each submilestone is one pull request into `pre-prod`; see [WORKFLOW.md](WORKFLOW.md).
+
+A submilestone is done when its tests were written first, `dart format`, `flutter analyze` and `flutter test` are clean, and its box is ticked in the same pull request.
+
+## M0: Planning and baseline
+- [x] Requirements, architecture, verified API contract
+- [x] Data, behaviour and process decisions
+- [x] Initial commit on `main`
+
+## M1: Foundation
+- [ ] **M1.1 App shell (N1, N2):** agreed packages, folder structure, `API_BASE_URL` configuration, demo counter removed
+- [ ] **M1.2 Android setup:** debug cleartext HTTP, app reaches the API from the emulator
+
+## M2: Route finding
+- [ ] **M2.1 Entities (N2):** cities, coordinates, connections, price in whole cents, route total
+- [ ] **M2.2 Cheapest route (C3, C6):** direct, multi-leg, multi-leg cheaper than direct, ties, cycles, repeated pairs, one-way, no route
+- [ ] **M2.3 Correctness proof (C3, N5):** seeded random graphs compared with exhaustive search
+
+## M3: Data
+- [ ] **M3.1 Parsing (C1, N5):** connections and cities, decimal prices, invalid records skipped and counted
+- [ ] **M3.2 API access (C1):** client with timeout and typed failures, repository, image URL resolution
+
+## M4: Search and results
+- [ ] **M4.1 Screen state (C2, U5, B3):** load, empty, error, retry, selection, result, no route; `/cities` failure leaves search usable
+- [ ] **M4.2 Search form (U2, B1):** autocomplete fields, search button, same-city message
+- [ ] **M4.3 Results and status views (U3, U5, C4, C6):** ordered legs, total, skipped-data notice
+- [ ] **M4.4 Carousel (U1):** images, placeholder, tap fills the destination
+
+## M5: Map
+- [ ] **M5.1 Route on map (C5, U4):** markers, a line per leg, camera fitted, attribution
+- [ ] **M5.2 Map edge cases (C5):** 180° meridian, tile failure
+
+## M6: Polish and submission
+- [ ] **M6.1 Polish (B2, B3):** theme, transitions, pull-to-refresh, accessibility labels
+- [ ] **M6.2 Submission (N6, N7):** run against a second dataset, README with setup, architecture, algorithm, complexity, trade-offs, improvements and how AI was used
+
+If time runs short, cut the B2 work in M6.1 first, then pull-to-refresh. Do not cut tests or the README.
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| Supplied data never makes an indirect route beat a direct one | Covered by our own fixtures in M2.2 and random graphs in M2.3 |
+| Los Angeles to Tokyo crosses the 180° meridian | Dedicated work in M5.2 |
+| Only Android can be built on the dev machine | State in the README that other platforms were not tested |
+| Public map tiles need internet and have a usage policy | Draw the route independently of tiles; show attribution |
