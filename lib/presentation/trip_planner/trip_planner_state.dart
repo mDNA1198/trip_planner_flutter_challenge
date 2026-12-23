@@ -1,6 +1,7 @@
 import '../../domain/entities/city.dart';
 import '../../domain/entities/trip_route.dart';
 import '../../domain/repositories/trip_data_failure.dart';
+import '../../domain/services/flight_network.dart';
 
 /// Everything the trip planner screen can show.
 ///
@@ -57,15 +58,15 @@ final class TripPlannerNoRoute extends TripPlannerLoaded {
 /// What the search form and the carousel show, whatever the search outcome.
 class TripData {
   const TripData({
-    required this.cities,
+    required this.network,
     required this.skippedCount,
     required this.destinations,
     this.departure,
     this.destination,
   });
 
-  /// Names of all searchable cities, sorted.
-  final List<String> cities;
+  /// The loaded connections, which the search runs on.
+  final FlightNetwork network;
 
   /// Number of connections left out because they were invalid.
   final int skippedCount;
@@ -75,6 +76,9 @@ class TripData {
   /// The chosen cities, or null while nothing valid is chosen.
   final String? departure;
   final String? destination;
+
+  /// Names of all searchable cities, sorted.
+  List<String> get cities => network.cities;
 
   bool get hasSameCity => departure != null && departure == destination;
 
@@ -96,7 +100,7 @@ class TripData {
     String? Function()? destination,
   }) {
     return TripData(
-      cities: cities,
+      network: network,
       skippedCount: skippedCount,
       destinations: destinations ?? this.destinations,
       departure: departure == null ? this.departure : departure(),

@@ -16,6 +16,13 @@ void main() {
       expect(() => Coordinates(latitude: -90, longitude: 180), returnsNormally);
     });
 
+    test('are described in latitude, longitude order', () {
+      expect(
+        '${Coordinates(latitude: 51.5, longitude: -0.2)}',
+        'Coordinates(51.5, -0.2)',
+      );
+    });
+
     for (final (latitude, longitude) in [
       (90.1, 0.0),
       (-90.1, 0.0),

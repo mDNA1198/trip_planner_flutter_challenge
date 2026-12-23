@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../trip_planner/trip_planner_state.dart';
-import 'city_field.dart';
+import '../widgets/city_field.dart';
+import 'trip_planner_state.dart';
 
 /// Departure and destination fields with the button that starts the search.
 class SearchForm extends StatelessWidget {

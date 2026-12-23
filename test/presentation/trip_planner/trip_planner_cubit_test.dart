@@ -61,14 +61,6 @@ void main() {
       expect(data().cities, ['Alpha', 'Beta', 'Delta', 'Gamma']);
     });
 
-    test('sorts city names without regard to case', () async {
-      cubit.load();
-      repository.answerConnections([connection('Zeta', 'eta', 1)]);
-      await pumpEventQueue();
-
-      expect(data().cities, ['eta', 'Zeta']);
-    });
-
     test('keeps the number of skipped connections', () async {
       await loadConnections(skippedCount: 3);
 
@@ -81,21 +73,6 @@ void main() {
       await pumpEventQueue();
 
       expect(cubit.state, isA<TripPlannerEmpty>());
-    });
-
-    test('reports invalid data when every connection was skipped', () async {
-      cubit.load();
-      repository.answerConnections([], skippedCount: 2);
-      await pumpEventQueue();
-
-      expect(
-        cubit.state,
-        isA<TripPlannerError>().having(
-          (state) => state.failure,
-          'failure',
-          isA<InvalidDataFailure>(),
-        ),
-      );
     });
 
     test('reports the failure, even if the cities did load', () async {
@@ -179,19 +156,9 @@ void main() {
       expect(names(), ['Beta']);
     });
 
-    test('list a repeated city once', () async {
-      await loadConnections();
-      repository.answerCities(['Beta', 'Beta']);
-      await pumpEventQueue();
-
-      expect(names(), ['Beta']);
-    });
-
     test('fail without affecting the search', () async {
       await loadConnections();
-      repository.cityRequests.last.completeError(
-        const ServerFailure(500, 'broken'),
-      );
+      repository.cityRequests.last.completeError(const ServerFailure('broken'));
       await pumpEventQueue();
 
       expect(data().destinations, isA<DestinationsError>());
@@ -200,14 +167,6 @@ void main() {
         ..selectDestination('Beta')
         ..search();
       expect(cubit.state, isA<TripPlannerResult>());
-    });
-
-    test('fail when every city record was invalid', () async {
-      await loadConnections();
-      repository.answerCities([], skippedCount: 2);
-      await pumpEventQueue();
-
-      expect(data().destinations, isA<DestinationsError>());
     });
 
     test('can be retried without loading connections again', () async {
@@ -234,6 +193,24 @@ void main() {
       await pumpEventQueue();
 
       expect(cubit.state, isA<TripPlannerResult>());
+      expect(names(), ['Beta']);
+    });
+
+    test('keep "no route" when they arrive after a search', () async {
+      await loadConnections();
+      cubit
+        ..selectDeparture('Delta')
+        ..selectDestination('Alpha')
+        ..search();
+      repository.answerCities(['Beta']);
+      await pumpEventQueue();
+
+      expect(
+        cubit.state,
+        isA<TripPlannerNoRoute>()
+            .having((s) => s.from, 'from', 'Delta')
+            .having((s) => s.to, 'to', 'Alpha'),
+      );
       expect(names(), ['Beta']);
     });
   });
@@ -456,12 +433,12 @@ void main() {
       expect(destinations(), ['Beta', 'Gamma']);
     });
 
-    test('fails when every connection is invalid', () async {
+    test('fails when only the connections fail', () async {
       searchFor('Alpha', 'Gamma');
 
       final outcome = cubit.refresh();
       repository
-        ..answerConnections([], skippedCount: 4)
+        ..connectionRequests.last.completeError(const InvalidDataFailure('x'))
         ..answerCities(['Beta']);
 
       expect(await outcome, RefreshOutcome.failed);

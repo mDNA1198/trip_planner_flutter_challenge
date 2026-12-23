@@ -2,6 +2,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trip_planner_flutter_challenge/domain/entities/trip_route.dart';
+import 'package:trip_planner_flutter_challenge/presentation/map/map_tile_source.dart';
+import 'package:trip_planner_flutter_challenge/presentation/widgets/route_map.dart';
 
 import '../../support/connections.dart';
 import '../../support/fake_tile_provider.dart';
@@ -35,6 +38,8 @@ void main() {
         connection('West', 'East', 1, fromAt: (34, -118), toAt: (35, 140)),
         connection('East', 'South', 1, fromAt: (35, 140), toAt: (-34, 18)),
         connection('South', 'Far', 1, fromAt: (-34, 18), toAt: (-10, -50)),
+        // By now more than once around, which only fits below zoom level 0.
+        connection('Far', 'Beyond', 1, fromAt: (-10, -50), toAt: (0, -170)),
       ])
       ..answerCities([]);
     await tester.pumpAndSettle();
@@ -126,6 +131,33 @@ void main() {
     expectStopsVisible(tester, ['Gamma', 'Delta']);
   });
 
+  testWidgets('takes its tiles and their credit from the given source', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RouteMap(
+            route: TripRoute([connection('Alpha', 'Beta', 1, toAt: _beta)]),
+            tiles: const MapTileSource(
+              urlTemplate: 'https://tiles.test/{z}/{x}/{y}.png',
+              credit: '© Test tiles',
+              userAgentPackageName: 'test.app',
+              createTileProvider: FakeTileProvider.new,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final layer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(layer.urlTemplate, 'https://tiles.test/{z}/{x}/{y}.png');
+    expect(layer.tileProvider.headers['User-Agent'], contains('test.app'));
+    expect(find.text('© Test tiles'), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap'), findsNothing);
+  });
+
   testWidgets('credits OpenStreetMap and identifies the app to it', (
     tester,
   ) async {
@@ -197,14 +229,14 @@ void main() {
     expect(line.points, const [LatLng(34, -118), LatLng(35, -220)]);
   });
 
-  testWidgets('fits a route around most of the world on a small screen', (
+  testWidgets('fits a route around the whole world on a small screen', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 1200);
     addTearDown(tester.view.reset);
     await pumpLoaded(tester);
-    await search(tester, 'West', 'Far');
+    await search(tester, 'West', 'Beyond');
 
     final area = tester.getRect(map);
     // The world repeats when it is smaller than the map, so a stop may be
@@ -218,6 +250,22 @@ void main() {
         expect((Offset.zero & area.size).contains(offset), isTrue);
       }
     }
+  });
+
+  testWidgets('only requests tiles for the area it shows', (tester) async {
+    final requested = <TileCoordinates>[];
+    await pumpLoaded(
+      tester,
+      createTileProvider: () => RecordingTileProvider(requested),
+    );
+    await search(tester, 'Alpha', 'Gamma');
+
+    // The map package starts at a place of its own, close up. Tiles from there
+    // are never seen, but would count as failed when the device is offline.
+    expect(requested, isNotEmpty);
+    expect(requested.map((tile) => tile.z).toSet(), {
+      camera(tester).zoom.round(),
+    });
   });
 
   testWidgets('still draws the route when map tiles fail', (tester) async {

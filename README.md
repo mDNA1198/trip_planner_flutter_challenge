@@ -91,7 +91,9 @@ All decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
 On 2026-12-23, with Flutter 3.50.4:
 
 - `flutter analyze`: no issues
-- `flutter test`: 277 passed
+- `flutter test`: 302 passed
+- `flutter test --coverage --branch-coverage`: every line and branch that can be executed is covered
+- Manual tests: 79 cases, including faulty servers and unusual data, recorded in [docs/MANUAL_TESTS.md](docs/MANUAL_TESTS.md)
 
 The tests cover the route search, parsing, API failures, every screen state, the map, refresh and accessibility labels. One test compares the search with an exhaustive search on 1,500 random graphs. Tests were written before the code they describe, which the commit history shows.
 

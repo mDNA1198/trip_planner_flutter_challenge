@@ -26,7 +26,7 @@ class ApiClient {
     final response = await _get(url);
 
     if (response.statusCode != 200) {
-      throw ServerFailure(response.statusCode, 'GET $url');
+      throw ServerFailure('GET $url: status ${response.statusCode}');
     }
     try {
       // `response.body` guesses the encoding from the headers and can fall

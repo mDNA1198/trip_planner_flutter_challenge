@@ -23,15 +23,13 @@ class TimeoutFailure extends TripDataFailure {
   const TimeoutFailure(super.details);
 }
 
-/// The server answered, but with an error status.
+/// The server answered, but reported a problem instead of sending the data.
 class ServerFailure extends TripDataFailure {
-  const ServerFailure(this.statusCode, super.details);
-
-  final int statusCode;
+  const ServerFailure(super.details);
 }
 
-/// The response as a whole could not be understood. Single invalid records are
-/// skipped and counted instead.
+/// The response as a whole could not be understood, or held no valid record.
+/// Single invalid records are skipped and counted instead.
 class InvalidDataFailure extends TripDataFailure {
   const InvalidDataFailure(super.details);
 }

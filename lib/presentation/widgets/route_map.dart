@@ -2,22 +2,16 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/trip_route.dart';
+import '../map/map_tile_source.dart';
 import '../map/route_geometry.dart';
 import 'panel.dart';
 
 /// The cheapest route on a map: a marker per stop and a line per leg.
 class RouteMap extends StatelessWidget {
-  const RouteMap({
-    super.key,
-    required this.route,
-    required this.createTileProvider,
-  });
+  const RouteMap({super.key, required this.route, required this.tiles});
 
   final TripRoute route;
-
-  /// Supplies the background tiles. A function, because each map closes its
-  /// provider when it is removed.
-  final TileProvider Function() createTileProvider;
+  final MapTileSource tiles;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +27,8 @@ class RouteMap extends StatelessWidget {
               // another width, such as after a rotation, gets a new map.
               key: ValueKey((route, constraints.maxWidth)),
               route: route,
-              createTileProvider: createTileProvider,
+              tiles: tiles,
+              width: constraints.maxWidth,
             ),
           ),
         ),
@@ -46,17 +41,19 @@ class RouteMap extends StatelessWidget {
 /// most of the way around it and a small phone still has to show all of it.
 const _minZoom = -1.0;
 
-const _credit = '© OpenStreetMap contributors';
-
 class _FittedMap extends StatefulWidget {
   const _FittedMap({
     super.key,
     required this.route,
-    required this.createTileProvider,
+    required this.tiles,
+    required this.width,
   });
 
+  static const height = 280.0;
+
   final TripRoute route;
-  final TileProvider Function() createTileProvider;
+  final MapTileSource tiles;
+  final double width;
 
   @override
   State<_FittedMap> createState() => _FittedMapState();
@@ -65,9 +62,34 @@ class _FittedMap extends StatefulWidget {
 class _FittedMapState extends State<_FittedMap> {
   /// Kept here so a rebuild does not open another connection. The tile layer
   /// disposes it.
-  late final _tileProvider = widget.createTileProvider();
+  late final _tileProvider = widget.tiles.createTileProvider();
   late final _geometry = RouteGeometry.of(widget.route);
+  late final _initialCamera = _fitCamera();
   var _hasFailedTiles = false;
+
+  /// Calculated here, because `MapOptions.initialCameraFit` is only applied
+  /// after the first frame. Until then the map would load tiles for a default
+  /// place that is never shown, and report them as missing if they fail.
+  MapCamera _fitCamera() =>
+      CameraFit.coordinates(
+        coordinates: _geometry.points,
+        // Room for the markers, and for the attribution below them.
+        padding: const EdgeInsets.fromLTRB(32, 32, 32, 44),
+        // Stops close together, or at the same place, still need some
+        // surroundings to be recognisable.
+        maxZoom: 10,
+        minZoom: _minZoom,
+      ).fit(
+        MapCamera(
+          crs: const Epsg3857(),
+          center: _geometry.points.first,
+          zoom: 0,
+          rotation: 0,
+          // Without it, the fit does not go below 0.
+          minZoom: _minZoom,
+          nonRotatedSize: Size(widget.width, _FittedMap.height),
+        ),
+      );
 
   void _onTileError(TileImage _, Object _, StackTrace? _) {
     // Usually many tiles fail together, and one message covers them all.
@@ -92,8 +114,11 @@ class _FittedMapState extends State<_FittedMap> {
           // The map's gestures would make it sound like a button.
           excludeSemantics: true,
           image: true,
-          label: '$_description Map data $_credit',
-          child: SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
+          label: '$_description Map data ${widget.tiles.credit}',
+          child: SizedBox(
+            height: _FittedMap.height,
+            child: _buildMap(theme.colorScheme),
+          ),
         ),
         if (_hasFailedTiles)
           Padding(
@@ -113,15 +138,8 @@ class _FittedMapState extends State<_FittedMap> {
   Widget _buildMap(ColorScheme colors) {
     return FlutterMap(
       options: MapOptions(
-        initialCameraFit: CameraFit.coordinates(
-          coordinates: _geometry.points,
-          // Room for the markers, and for the attribution below them.
-          padding: const EdgeInsets.fromLTRB(32, 32, 32, 44),
-          // Stops close together, or at the same place, still need some
-          // surroundings to be recognisable.
-          maxZoom: 10,
-          minZoom: _minZoom,
-        ),
+        initialCenter: _initialCamera.center,
+        initialZoom: _initialCamera.zoom,
         minZoom: _minZoom,
         maxZoom: 18,
         backgroundColor: colors.surfaceContainerLow,
@@ -141,9 +159,8 @@ class _FittedMapState extends State<_FittedMap> {
       ),
       children: [
         TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          // OpenStreetMap requires apps to identify themselves.
-          userAgentPackageName: 'com.example.trip_planner_flutter_challenge',
+          urlTemplate: widget.tiles.urlTemplate,
+          userAgentPackageName: widget.tiles.userAgentPackageName,
           tileProvider: _tileProvider,
           errorTileCallback: _onTileError,
         ),
@@ -176,9 +193,9 @@ class _FittedMapState extends State<_FittedMap> {
           // Large text would otherwise cover the lowest stops of the route.
           builder: (_) => MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3,
-            child: const Text(
-              _credit,
-              style: TextStyle(fontSize: 11, height: 1.2),
+            child: Text(
+              widget.tiles.credit,
+              style: const TextStyle(fontSize: 11, height: 1.2),
             ),
           ),
         ),

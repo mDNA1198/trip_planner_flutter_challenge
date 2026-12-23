@@ -11,29 +11,32 @@ presentation  ->  domain  <-  data
 ```
 lib/
   main.dart                 entry point
-  app/                      composition root, config, theme
+  app/                      composition root, config, map tiles, theme
   domain/
     entities/               City, Coordinates, Price, Connection, TripRoute
     repositories/           abstract TripRepository, LoadedRecords, TripDataFailure
-    services/               RouteFinder (interface), DijkstraRouteFinder
+    services/               FlightNetwork, RouteFinder (interface), DijkstraRouteFinder
   data/
     api/                    HTTP client wrapper: timeout, failures, image URLs
     models/                 JSON parsing and validation
     repositories/           ApiTripRepository
   presentation/
-    trip_planner/           state holder, state classes, screen
-    map/                    where to draw a route, as plain functions
-    widgets/                carousel, search form, result, map, status views
+    trip_planner/           state holder, state classes, screen, search form, carousel
+    map/                    where to draw a route, and where map tiles come from
+    widgets/                city field, result, map, status views; independent of the screen
 test/                       mirrors lib/, plus fixtures/
 ```
 
 - **Domain** is pure Dart, so route finding is tested without Flutter or HTTP.
 - **Data** turns JSON into domain objects and exceptions into typed failures.
 - **Presentation** depends on domain interfaces only. Concrete classes are wired by constructor injection in `app/`.
+- Widgets that need the screen's state live next to it in `trip_planner/`, so `widgets/` never imports the screen.
+
+`test/architecture_test.dart` checks these import rules.
 
 ## Data flow
 
-1. Startup loads connections. City names for search are derived from them.
+1. Startup loads connections and builds a `FlightNetwork` from them. It knows the city names, the reachable destinations and the cheapest routes, so the Cubit only manages the screen's state.
 2. `/cities` supplies carousel images. If it fails, search still works.
 3. Choosing two cities runs `RouteFinder` locally and yields a route, or no route.
 4. One screen renders the legs, total and map from the same `TripRoute`.
@@ -86,4 +89,4 @@ No packages for dependency injection, routing, code generation or value equality
 | Unit, data | Valid and malformed JSON, HTTP errors, timeouts |
 | Unit, state | Every state transition, retry |
 | Widget | Search, results, carousel prefill, each status view |
-| Manual | Real API and map on at least one device |
+| Manual | Real API and map on the Android emulator, faulty servers and unusual data; see [MANUAL_TESTS.md](MANUAL_TESTS.md) |

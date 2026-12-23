@@ -64,9 +64,9 @@ void main() {
           client.getJson('/any'),
           throwsA(
             isA<ServerFailure>().having(
-              (failure) => failure.statusCode,
-              'statusCode',
-              statusCode,
+              (failure) => failure.details,
+              'details',
+              contains('status $statusCode'),
             ),
           ),
         );

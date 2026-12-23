@@ -28,10 +28,10 @@ class LoadFailureView extends StatelessWidget {
         'The flight service is taking too long',
         'Try again in a moment.',
       ),
-      ServerFailure(:final statusCode) => (
+      ServerFailure() => (
         Icons.cloud_off_outlined,
         'The flight service has a problem',
-        'It answered with error $statusCode. Try again in a moment.',
+        'It answered with an error. Try again in a moment.',
       ),
       InvalidDataFailure() => (
         Icons.report_gmailerrorred,

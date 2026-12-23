@@ -33,6 +33,7 @@ None at the moment.
 | – | One finger on the map scrolls the page; moving or zooming the map takes two fingers or a double tap | The map sits in a scrolling page and would otherwise trap the scroll | The mouse wheel also scrolls the page, and the map cannot be rotated |
 | – | A new route or a new map size gets a newly fitted map | The whole route is always visible first | Zooming by hand is not kept after another search or a screen rotation |
 | – | A leg is drawn the short way, also across the 180° meridian | Planes do not fly the long way round | Longitudes beyond 180° are used for drawing only, never in the domain |
+| – | The map's first view is calculated before the map is created | The map package fits the route only after its first frame, and loads tiles for a default place until then | The map's size has to be known beforehand, so its height is fixed |
 | – | If map tiles fail, the route is drawn on a plain background with a short message | The route does not depend on the tiles | Tiles are requested again with the next search or refresh |
 | – | A refresh keeps the chosen cities and repeats a search that was done | New prices should not cost the user their search | A chosen city that is no longer in the data is cleared, with the usual message at its field |
 | – | A refresh that fails leaves everything in place and says so | Older data is more useful than an error screen | If only `/cities` fails, the flights are updated and the earlier pictures stay. An answer without any flights is not a failure and shows the empty state |
@@ -57,8 +58,12 @@ None at the moment.
 | – | Route finding runs in the app | Required by the brief |
 | – | Data, domain and presentation layers | Suggested by the brief and assessed |
 | – | Records and their skipped count are returned together, as `LoadedRecords` | The count cannot be dropped by accident on its way to the notice |
+| – | `FlightNetwork` in the domain answers every question about the loaded connections, and is part of the screen's state | These are facts about flights, not about the screen, and the search can never use other data than what is shown |
+| – | A response whose records are all invalid is rejected while parsing | One rule for connections and cities, next to the code that counts invalid records |
+| – | The map's tile service is set in `app/map_tiles.dart` | Address, credit and identifier change together when another service is used |
 | – | Failure types belong to the domain, although the data layer throws them | The UI must explain them and may not import the data layer |
 | – | One Cubit for the screen, with the carousel's state kept separately inside the loaded states | The carousel depends on both requests, but its failure must not replace the search |
+| – | The HTTP status code is only part of a failure's technical details | The domain stays free of HTTP, and the number does not help the user |
 | – | Requests time out after 10 seconds | Long enough for a slow connection, short enough that the user is not left waiting; Dart sets no limit of its own |
 | – | `cupertino_icons` removed | Left over from the project template and never used |
 | – | Base URL through `--dart-define` | Must be configurable; this is the brief's own example |

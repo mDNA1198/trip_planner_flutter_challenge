@@ -68,6 +68,17 @@ void main() {
       });
     }
 
+    test('rejects the whole payload when no record is valid', () {
+      final payload = {
+        'cities': [
+          null,
+          {'name': ' '},
+        ],
+      };
+
+      expect(() => _parse(payload), throwsFormatException);
+    });
+
     test('accepts an empty list', () {
       expect(_parse({'cities': []}).records, isEmpty);
     });
