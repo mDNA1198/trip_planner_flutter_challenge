@@ -318,6 +318,217 @@ void main() {
     });
   });
 
+  group('refresh', () {
+    late List<TripPlannerState> states;
+
+    List<String> destinations() => [
+      for (final city in (data().destinations as DestinationsLoaded).cities)
+        city.name,
+    ];
+
+    void searchFor(String from, String to) => cubit
+      ..selectDeparture(from)
+      ..selectDestination(to)
+      ..search();
+
+    setUp(() async {
+      await loadConnections(skippedCount: 1);
+      repository.answerCities(['Beta', 'Gamma']);
+      await pumpEventQueue();
+      states = [];
+      final subscription = cubit.stream.listen(states.add);
+      addTearDown(subscription.cancel);
+    });
+
+    test('requests both lists and never goes back to loading', () async {
+      final outcome = cubit.refresh();
+      expect(repository.connectionRequests, hasLength(2));
+      expect(repository.cityRequests, hasLength(2));
+
+      repository
+        ..answerConnections([connection('Alpha', 'Beta', 1)])
+        ..answerCities(['Beta']);
+
+      expect(await outcome, RefreshOutcome.updated);
+      expect(states, everyElement(isA<TripPlannerLoaded>()));
+      expect(
+        [for (final state in states.cast<TripPlannerLoaded>()) state.data],
+        everyElement(
+          isA<TripData>().having(
+            (data) => data.destinations,
+            'destinations',
+            isA<DestinationsLoaded>(),
+          ),
+        ),
+      );
+      expect(data().cities, ['Alpha', 'Beta']);
+      expect(data().skippedCount, 0);
+      expect(destinations(), ['Beta']);
+    });
+
+    test('keeps the chosen cities without searching', () async {
+      cubit.selectDeparture('Alpha');
+
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections(connections)
+        ..answerCities(['Beta']);
+      await outcome;
+
+      expect(cubit.state, isA<TripPlannerReady>());
+      expect(data().departure, 'Alpha');
+    });
+
+    test('searches again with the new prices', () async {
+      searchFor('Alpha', 'Gamma');
+
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections([
+          connection('Alpha', 'Beta', 90),
+          connection('Alpha', 'Gamma', 35),
+        ])
+        ..answerCities(['Beta']);
+      await outcome;
+
+      final route = (cubit.state as TripPlannerResult).route;
+      expect(route.totalPrice.cents, 3500);
+      expect(route.legs, hasLength(1));
+    });
+
+    test('can turn a missing route into a result', () async {
+      searchFor('Delta', 'Alpha');
+      expect(cubit.state, isA<TripPlannerNoRoute>());
+
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections([connection('Delta', 'Alpha', 7)])
+        ..answerCities(['Alpha']);
+      await outcome;
+
+      expect(cubit.state, isA<TripPlannerResult>());
+    });
+
+    test('forgets a chosen city that no longer exists', () async {
+      searchFor('Alpha', 'Gamma');
+
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections([connection('Alpha', 'Beta', 1)])
+        ..answerCities(['Beta']);
+      await outcome;
+
+      expect(cubit.state, isA<TripPlannerReady>());
+      expect(data().departure, 'Alpha');
+      expect(data().destination, isNull);
+    });
+
+    test('uses what was chosen while it was running', () async {
+      searchFor('Alpha', 'Gamma');
+
+      final outcome = cubit.refresh();
+      cubit.selectDestination('Beta');
+      repository
+        ..answerConnections(connections)
+        ..answerCities(['Beta']);
+      await outcome;
+
+      expect(cubit.state, isA<TripPlannerReady>());
+      expect(data().destination, 'Beta');
+    });
+
+    test('leaves everything in place when it fails', () async {
+      searchFor('Alpha', 'Gamma');
+      final before = cubit.state as TripPlannerResult;
+
+      final outcome = cubit.refresh();
+      repository.connectionRequests.last.completeError(
+        const UnreachableFailure('down'),
+      );
+      repository.cityRequests.last.completeError(
+        const UnreachableFailure('down'),
+      );
+
+      expect(await outcome, RefreshOutcome.failed);
+      expect((cubit.state as TripPlannerResult).route, same(before.route));
+      expect(data().cities, before.data.cities);
+      expect(data().skippedCount, 1);
+      expect(destinations(), ['Beta', 'Gamma']);
+    });
+
+    test('fails when every connection is invalid', () async {
+      searchFor('Alpha', 'Gamma');
+
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections([], skippedCount: 4)
+        ..answerCities(['Beta']);
+
+      expect(await outcome, RefreshOutcome.failed);
+      expect(cubit.state, isA<TripPlannerResult>());
+    });
+
+    test('shows that there are no flights any more', () async {
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections([])
+        ..answerCities([]);
+
+      expect(await outcome, RefreshOutcome.updated);
+      expect(cubit.state, isA<TripPlannerEmpty>());
+    });
+
+    test('updates the flights when only the cities fail', () async {
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections([connection('Alpha', 'Beta', 1)])
+        ..cityRequests.last.completeError(const TimeoutFailure('slow'));
+
+      expect(await outcome, RefreshOutcome.destinationsFailed);
+      expect(data().cities, ['Alpha', 'Beta']);
+      // The earlier cities, limited to those that can still be reached.
+      expect(destinations(), ['Beta']);
+    });
+
+    test('can bring back a carousel that failed before', () async {
+      cubit.loadDestinations();
+      repository.cityRequests.last.completeError(const TimeoutFailure('slow'));
+      await pumpEventQueue();
+      expect(data().destinations, isA<DestinationsError>());
+
+      final outcome = cubit.refresh();
+      repository
+        ..answerConnections(connections)
+        ..answerCities(['Beta']);
+      await outcome;
+
+      expect(destinations(), ['Beta']);
+    });
+
+    test('does not leave the carousel loading when it fails', () async {
+      cubit.loadDestinations();
+      expect(data().destinations, isA<DestinationsLoading>());
+
+      final outcome = cubit.refresh();
+      repository.answerConnections(connections);
+      repository.cityRequests.last.completeError(const TimeoutFailure('slow'));
+      await outcome;
+
+      expect(data().destinations, isA<DestinationsError>());
+    });
+
+    test('ignores answers that arrive after the screen is closed', () async {
+      final outcome = cubit.refresh();
+      await cubit.close();
+      repository
+        ..answerConnections([])
+        ..answerCities([]);
+
+      await outcome;
+      expect(cubit.state, isA<TripPlannerReady>());
+    });
+  });
+
   test('ignores a selection or search before connections are loaded', () {
     cubit
       ..selectDeparture('Alpha')
