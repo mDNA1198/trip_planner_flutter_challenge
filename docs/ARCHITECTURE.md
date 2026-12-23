@@ -14,7 +14,7 @@ lib/
   app/                      composition root, config, theme
   domain/
     entities/               City, Coordinates, Price, Connection, TripRoute
-    repositories/           abstract TripRepository
+    repositories/           abstract TripRepository, LoadedRecords
     services/               RouteFinder (interface), DijkstraRouteFinder
   data/
     api/                    HTTP client wrapper, typed failures
