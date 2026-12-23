@@ -44,6 +44,12 @@ flutter test
 
 To try other data, use a copy of the `api` directory with a different `connections.json`, such as [test/fixtures/second_dataset.json](test/fixtures/second_dataset.json), and pull the page down to refresh.
 
+[test/fixtures/large_dataset.json](test/fixtures/large_dataset.json) has 2,500 connections between 179 cities. The prices are invented. To generate another size:
+
+```bash
+dart run tool/generate_large_dataset.dart 3000 /path/to/api/connections.json
+```
+
 ## Architecture
 
 ```
@@ -79,7 +85,8 @@ For V cities and E connections:
 | Connections are one-way | Return prices differ in the data, so a return flight is never assumed |
 | `/cities` is only needed for the carousel | If it fails, searching still works |
 | Searching starts from a button | One more tap, but no result appears while the user is still choosing |
-| One finger on the map scrolls the page, two move the map | The page never gets stuck on the map, but moving it is less obvious |
+| One finger on the map scrolls the page, and moves the map only when it is zoomed in | The page does not get stuck on the map, but the same gesture does two things |
+| All data is loaded at once | The API has no paging, and the cheapest route needs every connection. Lists only build what is near the screen |
 | A refresh keeps the search, and a failed one keeps the old data | The data can be older than it looks, so a message says that the refresh failed |
 | OpenStreetMap tiles | No API key, but the public server is not meant for heavy production use |
 | No currency | The API does not supply one |
@@ -91,11 +98,11 @@ All decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
 On 2026-12-23, with Flutter 3.50.4:
 
 - `flutter analyze`: no issues
-- `flutter test`: 302 passed
+- `flutter test`: 314 passed
 - `flutter test --coverage --branch-coverage`: every line and branch that can be executed is covered
 - Manual tests: 79 cases, including faulty servers and unusual data, recorded in [docs/MANUAL_TESTS.md](docs/MANUAL_TESTS.md)
 
-The tests cover the route search, parsing, API failures, every screen state, the map, refresh and accessibility labels. One test compares the search with an exhaustive search on 1,500 random graphs. Tests were written before the code they describe, which the commit history shows.
+The tests cover the route search, parsing, API failures, every screen state, the map, refresh and accessibility labels. One test compares the search with an exhaustive search on 1,500 random graphs, and another with Bellman-Ford on 2,500 generated connections. Tests were written before the code they describe, which the commit history shows.
 
 A release build was checked on the Android emulator with two datasets. It reached the API and loaded the map.
 

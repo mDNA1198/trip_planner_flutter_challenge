@@ -25,19 +25,20 @@ None at the moment.
 | Q7 | Equal prices: the route with fewer legs wins | More convenient trip | The search orders by price, then legs |
 | Q8 | Same departure and destination is blocked with a message | A zero-leg trip is not useful | Not reported as "no route" |
 | Q9 | Search starts from a button | Clear and predictable | A carousel tap only fills the destination |
-| Q10 | The carousel shows cities with an incoming connection | Others cannot be reached | Every city stays available in search |
+| Q10 | The carousel shows cities with an incoming connection, except the chosen departure | Others cannot be reached, and a trip cannot end where it starts | Every city stays available in search |
 | – | Changing a city removes the current result | An old route next to newly chosen cities would be misleading | The user searches again, in line with Q9 |
 | – | A fully typed name counts as a choice, in any case; other text is explained after leaving the field | Typing should not require an extra tap, and every name is incomplete while typing | The search button stays disabled until both cities are known |
 | – | If `/cities` fails, the carousel explains it and has its own retry | Reloading everything would discard the search | Connections are not requested again |
 | – | If every connection was skipped, the data is reported as invalid | "No flights" would hide that the API sent some | The error state is shown, with retry |
-| – | One finger on the map scrolls the page; moving or zooming the map takes two fingers or a double tap | The map sits in a scrolling page and would otherwise trap the scroll | The mouse wheel also scrolls the page, and the map cannot be rotated |
+| – | One finger on the map scrolls the page while the whole route is visible, and moves the map once it is zoomed in. Zooming takes two fingers or a double tap | The map sits in a scrolling page and would otherwise trap the scroll, but a zoomed-in map has more to show | Zoomed in, the page is scrolled from outside the map. The mouse wheel always scrolls the page, and the map cannot be rotated |
 | – | A new route or a new map size gets a newly fitted map | The whole route is always visible first | Zooming by hand is not kept after another search or a screen rotation |
+| – | Nothing is loaded in pages. The carousel and the suggestions only build what is near the screen | The API has no paging and ignores such parameters, and the cheapest route can only be found with every connection | All connections are in memory: 2,500 are a 370 KB response |
 | – | A leg is drawn the short way, also across the 180° meridian | Planes do not fly the long way round | Longitudes beyond 180° are used for drawing only, never in the domain |
 | – | The map's first view is calculated before the map is created | The map package fits the route only after its first frame, and loads tiles for a default place until then | The map's size has to be known beforehand, so its height is fixed |
 | – | If map tiles fail, the route is drawn on a plain background with a short message | The route does not depend on the tiles | Tiles are requested again with the next search or refresh |
 | – | A refresh keeps the chosen cities and repeats a search that was done | New prices should not cost the user their search | A chosen city that is no longer in the data is cleared, with the usual message at its field |
 | – | A refresh that fails leaves everything in place and says so | Older data is more useful than an error screen | If only `/cities` fails, the flights are updated and the earlier pictures stay. An answer without any flights is not a failure and shows the empty state |
-| – | While two fingers are on the map, the page does not scroll | The page would otherwise claim a downward move, and scroll or refresh instead of moving the map | One finger on the map still scrolls and refreshes |
+| – | While two fingers are on the map, the page does not scroll | The page would otherwise claim a downward move, and scroll or refresh instead of moving the map | One finger on the map still scrolls and refreshes, unless the map is zoomed in |
 | – | A new result fades in, but the old one disappears at once | An outdated route must not stay visible | No animation at all if the system asks for reduced motion |
 | – | Screen readers get the map as one image that names every stop | The map package's own gestures sounded like a button | The stops and prices are read leg by leg in the list above the map |
 

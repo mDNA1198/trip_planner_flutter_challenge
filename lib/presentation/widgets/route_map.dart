@@ -67,6 +67,10 @@ class _FittedMapState extends State<_FittedMap> {
   late final _initialCamera = _fitCamera();
   var _hasFailedTiles = false;
 
+  /// Whether part of the route can be out of view, so that the user needs to
+  /// move the map.
+  var _isZoomedIn = false;
+
   /// Calculated here, because `MapOptions.initialCameraFit` is only applied
   /// after the first frame. Until then the map would load tiles for a default
   /// place that is never shown, and report them as missing if they fail.
@@ -94,6 +98,12 @@ class _FittedMapState extends State<_FittedMap> {
   void _onTileError(TileImage _, Object _, StackTrace? _) {
     // Usually many tiles fail together, and one message covers them all.
     if (mounted && !_hasFailedTiles) setState(() => _hasFailedTiles = true);
+  }
+
+  void _onCameraMoved(MapCamera camera, bool _) {
+    // Zooming back out by hand rarely ends at exactly the first zoom level.
+    final isZoomedIn = camera.zoom > _initialCamera.zoom + 0.1;
+    if (isZoomedIn != _isZoomedIn) setState(() => _isZoomedIn = isZoomedIn);
   }
 
   String get _description {
@@ -146,15 +156,18 @@ class _FittedMapState extends State<_FittedMap> {
         backgroundGridOptions: PlaceholderGridOptions(
           color: colors.outlineVariant,
         ),
-        interactionOptions: const InteractionOptions(
-          // One finger, or the mouse wheel, scrolls the page instead of the
-          // map. Moving the map takes two fingers.
+        onPositionChanged: _onCameraMoved,
+        interactionOptions: InteractionOptions(
+          // While the whole route is visible, one finger scrolls the page, so
+          // the page never gets stuck on the map. Zoomed in, it moves the map.
+          // The mouse wheel always scrolls the page.
           flags:
               InteractiveFlag.pinchZoom |
               InteractiveFlag.pinchMove |
-              InteractiveFlag.doubleTapZoom,
+              InteractiveFlag.doubleTapZoom |
+              (_isZoomedIn ? InteractiveFlag.drag : InteractiveFlag.none),
           // Otherwise the map takes the keyboard focus when it appears.
-          keyboardOptions: KeyboardOptions.disabled(),
+          keyboardOptions: const KeyboardOptions.disabled(),
         ),
       ),
       children: [

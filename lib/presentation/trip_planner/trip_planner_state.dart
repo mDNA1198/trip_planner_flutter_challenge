@@ -80,6 +80,16 @@ class TripData {
   /// Names of all searchable cities, sorted.
   List<String> get cities => network.cities;
 
+  /// The [destinations] to offer: a trip cannot end where it starts, so the
+  /// departure is left out.
+  DestinationsState get offeredDestinations => switch (destinations) {
+    DestinationsLoaded(:final cities) => DestinationsLoaded([
+      for (final city in cities)
+        if (city.name != departure) city,
+    ]),
+    final other => other,
+  };
+
   bool get hasSameCity => departure != null && departure == destination;
 
   bool get canSearch =>

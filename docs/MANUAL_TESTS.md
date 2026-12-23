@@ -137,7 +137,7 @@ Tried while starting the app, unless the steps say otherwise.
 | G1 | Airplane mode with the map already cached | Complete map without a warning | **Failed**, fixed (BUG1), then pass |
 | G2 | Start in airplane mode, then reconnect and retry | Error, then the data | Pass |
 | G3 | Double tap on the map | Zooms in | Pass |
-| G4 | Swipe over the map with one finger | Page scrolls, map stays | Pass |
+| G4 | Swipe over the map with one finger, not zoomed in | Page scrolls, map stays | Pass |
 | G5 | Tap a stop on the map | Shows the city's name | Pass |
 | G6 | Rotate with a result, and back | Result and cities stay | Pass |
 | G7 | Home and return | Everything stays | Pass |
@@ -146,6 +146,20 @@ Tried while starting the app, unless the steps say otherwise.
 | G10 | 320 x 568 dp screen | Start screen fits | Pass |
 | G11 | System dark mode | Stays light and readable; there is no dark theme | Pass |
 | G12 | 1,500 random touches, swipes, pinches and rotations with `monkey` | No crash, no error in the log | Pass |
+
+## 8. After owner testing
+
+Done by Claude Code later on 2026-12-23, with a debug build and the supplied server serving [large_dataset.json](../test/fixtures/large_dataset.json): 2,500 connections, 179 cities. These cases are not part of the 79 above.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| H1 | Start the app | All destinations are available, no error in the log | Pass |
+| H2 | Choose Abu Dhabi as departure | It disappears from the carousel | Pass |
+| H3 | Type `an` as destination | Names starting with it come first | Pass |
+| H4 | Abu Dhabi to Papeete | 4 flights through Dubai, Venice and Amsterdam, 889 | Pass |
+| H5 | Swipe over the map with one finger, not zoomed in | Page scrolls | Pass |
+| H6 | Double tap the map, then drag with one finger | Map follows the finger, page stays | Pass |
+| H7 | Swipe quickly through the carousel | No skipped-frame warning or error in the log | Pass |
 
 ## Not tested
 
