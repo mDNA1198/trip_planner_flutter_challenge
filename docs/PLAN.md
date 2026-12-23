@@ -29,7 +29,7 @@ A submilestone is done when its tests were written first, `dart format`, `flutte
 - [x] **M4.4 Carousel (U1):** images, placeholder, tap fills the destination
 
 ## M5: Map
-- [ ] **M5.1 Route on map (C5, U4):** markers, a line per leg, camera fitted, attribution
+- [x] **M5.1 Route on map (C5, U4):** markers, a line per leg, camera fitted, attribution
 - [ ] **M5.2 Map edge cases (C5):** 180° meridian, tile failure
 
 ## M6: Polish and submission

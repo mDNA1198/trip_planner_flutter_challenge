@@ -22,6 +22,7 @@ lib/
     repositories/           ApiTripRepository
   presentation/
     trip_planner/           state holder, state classes, screen
+    map/                    where to draw a route, as plain functions
     widgets/                carousel, search form, result, map, status views
 test/                       mirrors lib/, plus fixtures/
 ```

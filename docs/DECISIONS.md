@@ -30,6 +30,8 @@ None at the moment.
 | – | A fully typed name counts as a choice, in any case; other text is explained after leaving the field | Typing should not require an extra tap, and every name is incomplete while typing | The search button stays disabled until both cities are known |
 | – | If `/cities` fails, the carousel explains it and has its own retry | Reloading everything would discard the search | Connections are not requested again |
 | – | If every connection was skipped, the data is reported as invalid | "No flights" would hide that the API sent some | The error state is shown, with retry |
+| – | One finger on the map scrolls the page; moving or zooming the map takes two fingers or a double tap | The map sits in a scrolling page and would otherwise trap the scroll | The mouse wheel also scrolls the page, and the map cannot be rotated |
+| – | A new route or a new map size gets a newly fitted map | The whole route is always visible first | Zooming by hand is not kept after another search or a screen rotation |
 
 ### Process and technical
 

@@ -1,9 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/destination_carousel.dart';
 import '../widgets/load_failure_view.dart';
 import '../widgets/panel.dart';
+import '../widgets/route_map.dart';
 import '../widgets/route_result.dart';
 import '../widgets/search_form.dart';
 import '../widgets/skipped_data_notice.dart';
@@ -14,7 +16,13 @@ import 'trip_planner_state.dart';
 /// The app's single screen. Search, results, carousel and map all live here
 /// because the brief asks for the route, its price and the map together.
 class TripPlannerPage extends StatelessWidget {
-  const TripPlannerPage({super.key});
+  const TripPlannerPage({
+    super.key,
+    this.createTileProvider = NetworkTileProvider.new,
+  });
+
+  /// Replaced in tests, which must not request real map tiles.
+  final TileProvider Function() createTileProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +45,7 @@ class TripPlannerPage extends StatelessWidget {
             TripPlannerError(:final failure) => _FullScreen(
               child: LoadFailureView(failure: failure, onRetry: cubit.load),
             ),
-            TripPlannerLoaded() => _LoadedView(state),
+            TripPlannerLoaded() => _LoadedView(state, createTileProvider),
           },
         ),
       ),
@@ -71,9 +79,10 @@ class _LoadingView extends StatelessWidget {
 }
 
 class _LoadedView extends StatelessWidget {
-  const _LoadedView(this.state);
+  const _LoadedView(this.state, this.createTileProvider);
 
   final TripPlannerLoaded state;
+  final TileProvider Function() createTileProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +110,12 @@ class _LoadedView extends StatelessWidget {
             TripPlannerReady() => const [],
             TripPlannerResult(:final route) => [
               _Section(child: RouteResult(route: route)),
+              _Section(
+                child: RouteMap(
+                  route: route,
+                  createTileProvider: createTileProvider,
+                ),
+              ),
             ],
             TripPlannerNoRoute(:final from, :final to) => [
               _Section(
