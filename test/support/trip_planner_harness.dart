@@ -1,0 +1,44 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trip_planner_flutter_challenge/domain/services/dijkstra_route_finder.dart';
+import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_cubit.dart';
+import 'package:trip_planner_flutter_challenge/presentation/trip_planner/trip_planner_page.dart';
+
+import 'fake_trip_repository.dart';
+
+/// Shows the whole screen with a real cubit, so tests check what the user sees
+/// and not how the widgets are divided.
+Future<TripPlannerCubit> pumpTripPlanner(
+  WidgetTester tester,
+  FakeTripRepository repository,
+) async {
+  final cubit = TripPlannerCubit(
+    repository: repository,
+    createRouteFinder: DijkstraRouteFinder.new,
+  );
+  addTearDown(cubit.close);
+  cubit.load();
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: BlocProvider.value(value: cubit, child: const TripPlannerPage()),
+    ),
+  );
+  return cubit;
+}
+
+Finder cityField(String label) => find.widgetWithText(TextField, label);
+
+/// Types a full city name and leaves the field.
+Future<void> enterCity(WidgetTester tester, String label, String city) async {
+  await tester.enterText(cityField(label), city);
+  await tester.pumpAndSettle();
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapSearch(WidgetTester tester) async {
+  await tester.tap(find.text('Find cheapest route'));
+  await tester.pumpAndSettle();
+}
