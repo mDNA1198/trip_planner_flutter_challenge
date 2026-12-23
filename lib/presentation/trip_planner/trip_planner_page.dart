@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/destination_carousel.dart';
+import '../widgets/fade_in.dart';
 import '../widgets/load_failure_view.dart';
 import '../widgets/panel.dart';
 import '../widgets/route_map.dart';
@@ -78,19 +79,65 @@ class _LoadingView extends StatelessWidget {
   }
 }
 
-class _LoadedView extends StatelessWidget {
+class _LoadedView extends StatefulWidget {
   const _LoadedView(this.state, this.createTileProvider);
 
   final TripPlannerLoaded state;
   final TileProvider Function() createTileProvider;
 
   @override
+  State<_LoadedView> createState() => _LoadedViewState();
+}
+
+class _LoadedViewState extends State<_LoadedView> {
+  /// Pointers touching the map, by their ID.
+  final _mapFingers = <int>{};
+
+  /// With two fingers the map moves and the page holds still. Otherwise the
+  /// page would claim a downward move, and scroll or refresh instead.
+  bool get _isMovingMap => _mapFingers.length > 1;
+
+  void _onMapTouched(PointerDownEvent event) =>
+      setState(() => _mapFingers.add(event.pointer));
+
+  void _onMapReleased(PointerEvent event) {
+    // The map can be gone before the finger is lifted.
+    _mapFingers.remove(event.pointer);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _refresh() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final outcome = await context.read<TripPlannerCubit>().refresh();
+    final message = switch (outcome) {
+      RefreshOutcome.updated => null,
+      RefreshOutcome.destinationsFailed =>
+        'Flights are up to date, but destinations couldn’t refresh.',
+      RefreshOutcome.failed =>
+        'Couldn’t refresh. You still see the earlier flights.',
+    };
+    if (message == null || !messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return RefreshIndicator(onRefresh: _refresh, child: _buildContent(context));
+  }
+
+  Widget _buildContent(BuildContext context) {
+    final state = widget.state;
     final cubit = context.read<TripPlannerCubit>();
     final skippedCount = state.data.skippedCount;
     // Not a lazy list: that would drop half-typed text when the form scrolls
     // out of view.
     return SingleChildScrollView(
+      // Always, because a page that fits the screen can be pulled down as well.
+      physics: _isMovingMap
+          ? const NeverScrollableScrollPhysics()
+          : const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,23 +156,45 @@ class _LoadedView extends StatelessWidget {
           ...switch (state) {
             TripPlannerReady() => const [],
             TripPlannerResult(:final route) => [
-              _Section(child: RouteResult(route: route)),
-              _Section(
-                child: RouteMap(
-                  route: route,
-                  createTileProvider: createTileProvider,
+              FadeIn(
+                key: ValueKey(route),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 20,
+                  children: [
+                    _Section(child: RouteResult(route: route)),
+                    _Section(
+                      child: Listener(
+                        onPointerDown: _onMapTouched,
+                        onPointerUp: _onMapReleased,
+                        onPointerCancel: _onMapReleased,
+                        child: RouteMap(
+                          route: route,
+                          createTileProvider: widget.createTileProvider,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
             TripPlannerNoRoute(:final from, :final to) => [
-              _Section(
-                child: Panel(
-                  child: StatusMessage(
-                    icon: Icons.wrong_location_outlined,
-                    title: 'No route from $from to $to',
-                    message:
-                        'None of the available flights connect these cities. '
-                        'Try another departure or destination.',
+              FadeIn(
+                key: ValueKey((from, to)),
+                child: _Section(
+                  child: Panel(
+                    // Read aloud when it appears, away from the button.
+                    child: Semantics(
+                      container: true,
+                      liveRegion: true,
+                      child: StatusMessage(
+                        icon: Icons.wrong_location_outlined,
+                        title: 'No route from $from to $to',
+                        message:
+                            'None of the available flights connect these '
+                            'cities. Try another departure or destination.',
+                      ),
+                    ),
                   ),
                 ),
               ),

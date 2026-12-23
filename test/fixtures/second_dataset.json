@@ -1,0 +1,169 @@
+{
+  "connections": [
+    {
+      "from": "Berlin",
+      "to": "Athens",
+      "coordinates": {
+        "from": {
+          "lat": 52.52,
+          "long": 13.405
+        },
+        "to": {
+          "lat": 37.9838,
+          "long": 23.7275
+        }
+      },
+      "price": 180
+    },
+    {
+      "from": "Berlin",
+      "to": "Vienna",
+      "coordinates": {
+        "from": {
+          "lat": 52.52,
+          "long": 13.405
+        },
+        "to": {
+          "lat": 48.2082,
+          "long": 16.3738
+        }
+      },
+      "price": 49.99
+    },
+    {
+      "from": "Vienna",
+      "to": "Athens",
+      "coordinates": {
+        "from": {
+          "lat": 48.2082,
+          "long": 16.3738
+        },
+        "to": {
+          "lat": 37.9838,
+          "long": 23.7275
+        }
+      },
+      "price": 60.5
+    },
+    {
+      "from": "Vienna",
+      "to": "Nairobi",
+      "coordinates": {
+        "from": {
+          "lat": 48.2082,
+          "long": 16.3738
+        },
+        "to": {
+          "lat": -1.2921,
+          "long": 36.8219
+        }
+      },
+      "price": 300
+    },
+    {
+      "from": "Athens",
+      "to": "Nairobi",
+      "coordinates": {
+        "from": {
+          "lat": 37.9838,
+          "long": 23.7275
+        },
+        "to": {
+          "lat": -1.2921,
+          "long": 36.8219
+        }
+      },
+      "price": 239.5
+    },
+    {
+      "from": "Berlin",
+      "to": "Nairobi",
+      "coordinates": {
+        "from": {
+          "lat": 52.52,
+          "long": 13.405
+        },
+        "to": {
+          "lat": -1.2921,
+          "long": 36.8219
+        }
+      },
+      "price": -50
+    },
+    {
+      "from": "Nairobi",
+      "to": "Auckland",
+      "coordinates": {
+        "from": {
+          "lat": -1.2921,
+          "long": 36.8219
+        },
+        "to": {
+          "lat": -36.8509,
+          "long": 174.7645
+        }
+      },
+      "price": 520
+    },
+    {
+      "from": "Auckland",
+      "to": "Honolulu",
+      "coordinates": {
+        "from": {
+          "lat": -36.8509,
+          "long": 174.7645
+        },
+        "to": {
+          "lat": 21.3099,
+          "long": -157.8581
+        }
+      },
+      "price": 410.25
+    },
+    {
+      "from": "Honolulu",
+      "to": "Auckland",
+      "coordinates": {
+        "from": {
+          "lat": 21.3099,
+          "long": -157.8581
+        },
+        "to": {
+          "lat": -36.8509,
+          "long": 174.7645
+        }
+      },
+      "price": 380.1
+    },
+    {
+      "from": "Honolulu",
+      "to": "São Paulo",
+      "coordinates": {
+        "from": {
+          "lat": 21.3099,
+          "long": -157.8581
+        },
+        "to": {
+          "lat": -23.5505,
+          "long": -46.6333
+        }
+      },
+      "price": 0
+    },
+    {
+      "from": "Reykjavík",
+      "to": "Berlin",
+      "coordinates": {
+        "from": {
+          "lat": 64.1466,
+          "long": -21.9426
+        },
+        "to": {
+          "lat": 52.52,
+          "long": 13.405
+        }
+      },
+      "price": 99.9
+    }
+  ]
+}

@@ -67,6 +67,7 @@ Versions are the latest on pub.dev on 2026-12-22.
 | `latlong2` | 0.10.1 | Coordinate type required by `flutter_map` |
 | `flutter_svg` | 2.6.0 | City images are SVG, which `Image.network` cannot decode |
 | `collection` | 1.19.1 | Maintained `PriorityQueue` |
+| `material_ui` | 1.14.0 | Material widgets, which the generated project imports from this package |
 
 No packages for dependency injection, routing, code generation or value equality: the app is too small to need them.
 

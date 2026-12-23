@@ -46,6 +46,8 @@ class RouteMap extends StatelessWidget {
 /// most of the way around it and a small phone still has to show all of it.
 const _minZoom = -1.0;
 
+const _credit = '© OpenStreetMap contributors';
+
 class _FittedMap extends StatefulWidget {
   const _FittedMap({
     super.key,
@@ -72,13 +74,27 @@ class _FittedMapState extends State<_FittedMap> {
     if (mounted && !_hasFailedTiles) setState(() => _hasFailedTiles = true);
   }
 
+  String get _description {
+    final TripRoute(:from, :to, :legs) = widget.route;
+    final changes = [for (final leg in legs.skip(1)) leg.from];
+    final via = changes.isEmpty ? '' : ', by way of ${changes.join(', ')}';
+    return 'Map of the route from $from to $to$via.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
+        Semantics(
+          container: true,
+          // The map's gestures would make it sound like a button.
+          excludeSemantics: true,
+          image: true,
+          label: '$_description Map data $_credit',
+          child: SizedBox(height: 280, child: _buildMap(theme.colorScheme)),
+        ),
         if (_hasFailedTiles)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -157,9 +173,13 @@ class _FittedMapState extends State<_FittedMap> {
         SimpleAttributionLayer(
           backgroundColor: colors.surfaceContainerLow,
           foregroundColor: colors.onSurface,
-          builder: (_) => const Text(
-            '© OpenStreetMap contributors',
-            style: TextStyle(fontSize: 11),
+          // Large text would otherwise cover the lowest stops of the route.
+          builder: (_) => MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: const Text(
+              _credit,
+              style: TextStyle(fontSize: 11, height: 1.2),
+            ),
           ),
         ),
       ],

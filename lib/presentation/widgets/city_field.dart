@@ -5,6 +5,7 @@ class CityField extends StatefulWidget {
   const CityField({
     super.key,
     required this.label,
+    required this.semanticLabel,
     required this.icon,
     required this.cities,
     required this.selected,
@@ -13,6 +14,10 @@ class CityField extends StatefulWidget {
   });
 
   final String label;
+
+  /// Read aloud instead of [label], which is too short without its icon.
+  final String semanticLabel;
+
   final IconData icon;
   final List<String> cities;
 
@@ -43,6 +48,13 @@ class _CityFieldState extends State<CityField> {
   @override
   void didUpdateWidget(CityField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(widget.cities, oldWidget.cities)) {
+      // After a refresh, the same text can name a city that was unknown before.
+      // Later, because the parent cannot be changed while it is building.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onTextChanged();
+      });
+    }
     // The carousel can choose the city as well. Text that already names the
     // city is left alone, so it does not change while the user is typing.
     final selected = widget.selected;
@@ -130,7 +142,7 @@ class _CityFieldState extends State<CityField> {
             if (text.trim().isNotEmpty) onSubmitted();
           },
           decoration: InputDecoration(
-            labelText: widget.label,
+            label: Text(widget.label, semanticsLabel: widget.semanticLabel),
             hintText: 'Choose a city',
             prefixIcon: Icon(widget.icon),
             suffixIcon: ValueListenableBuilder(
@@ -138,7 +150,8 @@ class _CityFieldState extends State<CityField> {
               builder: (_, value, _) => value.text.isEmpty
                   ? const SizedBox.shrink()
                   : IconButton(
-                      tooltip: 'Clear',
+                      // Names the field, because there are two such buttons.
+                      tooltip: 'Clear ${widget.semanticLabel.toLowerCase()}',
                       icon: const Icon(Icons.close),
                       onPressed: controller.clear,
                     ),

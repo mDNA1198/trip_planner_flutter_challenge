@@ -1,10 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/connection.dart';
+import '../../domain/repositories/loaded_records.dart';
 import '../../domain/repositories/trip_data_failure.dart';
 import '../../domain/repositories/trip_repository.dart';
 import '../../domain/services/route_finder.dart';
 import 'trip_planner_state.dart';
+
+/// How a refresh ended, so the screen can say what is still out of date.
+enum RefreshOutcome { updated, destinationsFailed, failed }
 
 /// Loads the travel data, holds the chosen cities and runs the search.
 class TripPlannerCubit extends Cubit<TripPlannerState> {
@@ -43,18 +47,22 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
     final load = ++_destinationsLoad;
     _showDestinations(const DestinationsLoading());
 
-    DestinationsState result;
-    try {
-      final cities = await _repository.fetchCities();
-      final onlyInvalid = cities.records.isEmpty && cities.skippedCount > 0;
-      result = onlyInvalid
-          ? const DestinationsError()
-          : DestinationsLoaded(cities.records);
-    } on TripDataFailure {
-      result = const DestinationsError();
-    }
+    final result = await _fetchDestinations();
     if (isClosed || load != _destinationsLoad) return;
     _showDestinations(result);
+  }
+
+  /// Loads everything again while the current data stays in use. The chosen
+  /// cities are kept, and a search that was done is repeated with the new data.
+  Future<RefreshOutcome> refresh() async {
+    final (connectionsUpdated, destinationsUpdated) = await (
+      _refreshConnections(),
+      _refreshDestinations(),
+    ).wait;
+    if (!connectionsUpdated) return RefreshOutcome.failed;
+    return destinationsUpdated
+        ? RefreshOutcome.updated
+        : RefreshOutcome.destinationsFailed;
   }
 
   /// Chooses the departure, or clears it if [city] is null.
@@ -75,15 +83,17 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
   /// Finds the cheapest route between the chosen cities.
   void search() {
     if (state case TripPlannerLoaded(:final data) when data.canSearch) {
-      final from = data.departure!;
-      final to = data.destination!;
-      final route = _routeFinder.findCheapest(from: from, to: to);
-      emit(
-        route == null
-            ? TripPlannerNoRoute(data, from: from, to: to)
-            : TripPlannerResult(data, route),
-      );
+      emit(_searched(data));
     }
+  }
+
+  TripPlannerLoaded _searched(TripData data) {
+    final from = data.departure!;
+    final to = data.destination!;
+    final route = _routeFinder.findCheapest(from: from, to: to);
+    return route == null
+        ? TripPlannerNoRoute(data, from: from, to: to)
+        : TripPlannerResult(data, route);
   }
 
   Future<void> _loadConnections() async {
@@ -91,9 +101,9 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
 
     TripPlannerState result;
     try {
-      final loaded = await _repository.fetchConnections();
+      final loaded = await _fetchConnections();
       if (isClosed || load != _connectionsLoad) return;
-      result = _stateFor(loaded.records, loaded.skippedCount);
+      result = _stateFor(loaded);
     } on TripDataFailure catch (failure) {
       if (isClosed || load != _connectionsLoad) return;
       result = TripPlannerError(failure);
@@ -101,25 +111,90 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
     emit(result);
   }
 
-  TripPlannerState _stateFor(List<Connection> connections, int skippedCount) {
-    if (connections.isEmpty) {
-      // "No flights" would hide that the API did send some, all unusable.
-      return skippedCount == 0
-          ? const TripPlannerEmpty()
-          : TripPlannerError(
-              InvalidDataFailure('All $skippedCount connections were invalid'),
-            );
+  /// Returns false if it failed. An outdated answer is not a failure: a newer
+  /// load has taken over.
+  Future<bool> _refreshConnections() async {
+    final load = ++_connectionsLoad;
+    try {
+      final loaded = await _fetchConnections();
+      if (isClosed || load != _connectionsLoad) return true;
+      // Read before the state changes, but after the wait: the user can choose
+      // other cities in the meantime.
+      final previous = state;
+      final next = _stateFor(loaded);
+      emit(
+        previous is TripPlannerLoaded && next is TripPlannerReady
+            ? _withSearchOf(previous, next.data)
+            : next,
+      );
+      return true;
+    } on TripDataFailure {
+      return isClosed || load != _connectionsLoad;
     }
+  }
+
+  /// Returns false if it failed, see [_refreshConnections].
+  Future<bool> _refreshDestinations() async {
+    final load = ++_destinationsLoad;
+    final result = await _fetchDestinations();
+    if (isClosed || load != _destinationsLoad) return true;
+
+    final failed = result is DestinationsError;
+    // Pictures from before are better than none.
+    if (!failed || _allDestinations is! DestinationsLoaded) {
+      _showDestinations(result);
+    }
+    return !failed;
+  }
+
+  Future<LoadedRecords<Connection>> _fetchConnections() async {
+    final loaded = await _repository.fetchConnections();
+    if (loaded.records.isEmpty && loaded.skippedCount > 0) {
+      // "No flights" would hide that the API did send some, all unusable.
+      throw InvalidDataFailure(
+        'All ${loaded.skippedCount} connections were invalid',
+      );
+    }
+    return loaded;
+  }
+
+  Future<DestinationsState> _fetchDestinations() async {
+    try {
+      final cities = await _repository.fetchCities();
+      final onlyInvalid = cities.records.isEmpty && cities.skippedCount > 0;
+      return onlyInvalid
+          ? const DestinationsError()
+          : DestinationsLoaded(cities.records);
+    } on TripDataFailure {
+      return const DestinationsError();
+    }
+  }
+
+  TripPlannerState _stateFor(LoadedRecords<Connection> loaded) {
+    final connections = loaded.records;
+    if (connections.isEmpty) return const TripPlannerEmpty();
 
     _routeFinder = _createRouteFinder(connections);
     _reachable = {for (final connection in connections) connection.to};
     return TripPlannerReady(
       TripData(
         cities: _cityNames(connections),
-        skippedCount: skippedCount,
+        skippedCount: loaded.skippedCount,
         destinations: _reachableOnly(_allDestinations),
       ),
     );
+  }
+
+  /// Carries the search of [previous] over to newly loaded [data].
+  TripPlannerLoaded _withSearchOf(TripPlannerLoaded previous, TripData data) {
+    String? ifKnown(String? city) => data.cities.contains(city) ? city : null;
+    final kept = data
+        .withDeparture(ifKnown(previous.data.departure))
+        .withDestination(ifKnown(previous.data.destination));
+    final wasSearched = previous is! TripPlannerReady;
+    return wasSearched && kept.canSearch
+        ? _searched(kept)
+        : TripPlannerReady(kept);
   }
 
   List<String> _cityNames(List<Connection> connections) {
