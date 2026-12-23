@@ -105,6 +105,27 @@ void main() {
       ]);
     });
 
+    test('when the longer route is found first', () {
+      // B and C are cheap to reach, so the search gets to E through them
+      // before it looks at D.
+      final ad = connection('A', 'D', 5);
+      final de = connection('D', 'E', 5);
+
+      final route = find(
+        [
+          connection('A', 'B', 1),
+          connection('B', 'C', 1),
+          connection('C', 'E', 8),
+          ad,
+          de,
+        ],
+        'A',
+        'E',
+      );
+
+      expect(route?.legs, [ad, de]);
+    });
+
     test('when the extra leg is free', () {
       final flight = connection('A', 'C', 10);
 
