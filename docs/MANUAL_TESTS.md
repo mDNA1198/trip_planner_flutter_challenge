@@ -161,6 +161,18 @@ Done by Claude Code later on 2026-12-23, with a debug build and the supplied ser
 | H6 | Double tap the map, then drag with one finger | Map follows the finger, page stays | Pass |
 | H7 | Swipe quickly through the carousel | No skipped-frame warning or error in the log | Pass |
 
+## 9. After the improvements of milestone 10
+
+Done by Claude Code on 2026-12-23 in the same way as section 8. These cases are not part of the 79 either. Since then, B2 shows "No such city" instead.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| I1 | Abu Dhabi to Papeete | Arrows point west on the long legs; Abu Dhabi, Venice, Amsterdam and Papeete are named. Dubai is too close to Abu Dhabi and is left out | Pass |
+| I2 | Swap the cities, then search | Fields are exchanged and the result disappears; the way back takes another route for 1465.11 | Pass |
+| I3 | Type `Atlantis` as departure | "No such city" while typing, search and swap disabled | Pass |
+| I4 | Scroll down, then tap the button | Button appears, returns to the top and disappears | Pass |
+| I5 | Scroll the page | The app bar keeps its colour and shadow | Pass |
+
 ## Not tested
 
 - A deliberate two-finger pinch: `adb` cannot send one. Widget tests cover it, and G12 includes random ones

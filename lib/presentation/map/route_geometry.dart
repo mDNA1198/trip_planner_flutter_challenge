@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../domain/entities/trip_route.dart';
@@ -8,7 +9,7 @@ import '../../domain/entities/trip_route.dart';
 ///
 /// Kept apart from the map widget so the positions can be tested as numbers.
 class RouteGeometry {
-  const RouteGeometry._({required this.stops, required this.lines});
+  RouteGeometry._({required this.stops, required this.lines});
 
   factory RouteGeometry.of(TripRoute route) {
     final ends = [
@@ -35,14 +36,43 @@ class RouteGeometry {
   }
 
   /// In travel order.
-  final List<({String city, LatLng position})> stops;
+  final List<RouteStop> stops;
 
   /// Both ends of each leg, from that leg's own coordinates. Longitudes can be
   /// beyond 180°, see [unwrapLongitudes].
   final List<List<LatLng>> lines;
 
+  /// One per leg, in the middle of its line. Null if the leg starts and ends at
+  /// the same place, which has no direction.
+  late final List<RouteArrow?> arrows = [
+    for (final line in lines) _arrowOn(line.first, line.last),
+  ];
+
   /// Everything the camera has to show.
   List<LatLng> get points => [for (final line in lines) ...line];
+}
+
+/// A city on the route, and where to draw it.
+typedef RouteStop = ({String city, LatLng position});
+
+/// Where to draw an arrow, and its angle clockwise from north in radians.
+typedef RouteArrow = ({LatLng position, double angle});
+
+/// Calculated on the flat map, not on the globe: the arrow has to match the
+/// straight line that is drawn, and the map stretches high latitudes.
+RouteArrow? _arrowOn(LatLng from, LatLng to) {
+  const crs = Epsg3857();
+  // The zoom level does not matter for a middle or an angle.
+  final start = crs.latLngToOffset(from, 0);
+  final end = crs.latLngToOffset(to, 0);
+  if (start == end) return null;
+
+  final leg = end - start;
+  return (
+    position: crs.offsetToLatLng((start + end) / 2, 0),
+    // Up is negative on the screen.
+    angle: atan2(leg.dx, -leg.dy),
+  );
 }
 
 /// Shifts longitudes by whole turns so that none is more than 180° from the one

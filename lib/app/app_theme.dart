@@ -37,7 +37,11 @@ ThemeData buildAppTheme() {
     appBarTheme: AppBarTheme(
       // By default it changes colour as soon as the page scrolls.
       backgroundColor: colors.surface,
-      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      // The same while scrolling. The shadow is transparent by default.
+      elevation: 3,
+      scrolledUnderElevation: 3,
+      shadowColor: colors.shadow,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

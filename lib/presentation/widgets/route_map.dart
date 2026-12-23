@@ -1,12 +1,15 @@
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/trip_route.dart';
+import '../map/label_placement.dart';
 import '../map/map_tile_source.dart';
 import '../map/route_geometry.dart';
 import 'panel.dart';
 
-/// The cheapest route on a map: a marker per stop and a line per leg.
+/// The cheapest route on a map: a marker per stop, and a line with an arrow
+/// per leg.
 class RouteMap extends StatelessWidget {
   const RouteMap({super.key, required this.route, required this.tiles});
 
@@ -186,20 +189,7 @@ class _FittedMapState extends State<_FittedMap> {
               Polyline(points: line, strokeWidth: 3, color: colors.primary),
           ],
         ),
-        MarkerLayer(
-          markers: [
-            for (final (index, stop) in _geometry.stops.indexed)
-              Marker(
-                point: stop.position,
-                width: 32,
-                height: 32,
-                child: _StopMarker(
-                  city: stop.city,
-                  isEndpoint: index == 0 || index == _geometry.stops.length - 1,
-                ),
-              ),
-          ],
-        ),
+        _RouteMarkers(_geometry),
         SimpleAttributionLayer(
           backgroundColor: colors.surfaceContainerLow,
           foregroundColor: colors.onSurface,
@@ -217,10 +207,221 @@ class _FittedMapState extends State<_FittedMap> {
   }
 }
 
+/// The stops with their names, and an arrow on each leg that shows which way it
+/// is flown.
+class _RouteMarkers extends StatelessWidget {
+  const _RouteMarkers(this.geometry);
+
+  /// On a shorter leg, the arrow would touch the stops at its ends.
+  static const _minLegLength = 44.0;
+
+  /// Space at the bottom of the map that is left to the attribution.
+  static const _creditHeight = 32.0;
+
+  final RouteGeometry geometry;
+
+  @override
+  Widget build(BuildContext context) {
+    // Rebuilds with every camera movement, because zooming in makes room for
+    // more arrows and names.
+    final camera = MapCamera.of(context);
+    bool hasRoom(List<LatLng> line) =>
+        (camera.projectAtZoom(line.last) - camera.projectAtZoom(line.first))
+            .distance >=
+        _minLegLength;
+
+    final RouteGeometry(:stops, :lines, :arrows) = geometry;
+    // The ends of the trip matter most: they are drawn on top, and choose the
+    // place of their name first.
+    final byImportance = [
+      stops.first,
+      stops.last,
+      ...stops.sublist(1, stops.length - 1),
+    ];
+    final visibleArrows = [
+      for (final (index, arrow) in arrows.indexed)
+        if (arrow != null && hasRoom(lines[index])) arrow,
+    ];
+    return MarkerLayer(
+      markers: [
+        // In drawing order: the stops are on top of the arrows, and the ends of
+        // the trip on top of the other stops.
+        for (final arrow in visibleArrows)
+          Marker(
+            point: arrow.position,
+            width: _DirectionArrow.size,
+            height: _DirectionArrow.size,
+            child: _DirectionArrow(angle: arrow.angle),
+          ),
+        for (final stop in byImportance.reversed)
+          Marker(
+            point: stop.position,
+            width: 32,
+            height: 32,
+            child: _StopMarker(
+              city: stop.city,
+              isEndpoint: stop == stops.first || stop == stops.last,
+            ),
+          ),
+        ..._nameMarkers(context, camera, byImportance, visibleArrows),
+      ],
+    );
+  }
+
+  List<Marker> _nameMarkers(
+    BuildContext context,
+    MapCamera camera,
+    List<RouteStop> byImportance,
+    List<RouteArrow> arrows,
+  ) {
+    final style = _CityName.styleOf(context);
+    final labels = [
+      for (final stop in byImportance)
+        (
+          anchor: camera.latLngToScreenOffset(stop.position),
+          size: _CityName.measure(context, stop.city, style),
+        ),
+    ];
+    final places = placeLabels(
+      labels,
+      area: Rect.fromLTRB(
+        0,
+        0,
+        camera.size.width,
+        camera.size.height - _creditHeight,
+      ),
+      obstacles: [
+        for (final label in labels)
+          Rect.fromCircle(center: label.anchor, radius: _StopMarker.size / 2),
+        for (final arrow in arrows)
+          Rect.fromCircle(
+            center: camera.latLngToScreenOffset(arrow.position),
+            radius: _DirectionArrow.size / 2,
+          ),
+      ],
+      gap: _StopMarker.size / 2 + 3,
+    );
+    return [
+      for (final (index, place) in places.indexed)
+        if (place != null)
+          Marker(
+            point: byImportance[index].position,
+            width: place.width,
+            height: place.height,
+            alignment: Marker.computePixelAlignment(
+              width: place.width,
+              height: place.height,
+              left: labels[index].anchor.dx - place.left,
+              top: labels[index].anchor.dy - place.top,
+            ),
+            child: _CityName(byImportance[index].city, style),
+          ),
+    ];
+  }
+}
+
+/// A stop's name, on a background that keeps it readable on any map.
+class _CityName extends StatelessWidget {
+  const _CityName(this.city, this.style);
+
+  static const _padding = EdgeInsets.symmetric(horizontal: 6, vertical: 2);
+  static const _maxWidth = 140.0;
+
+  final String city;
+  final TextStyle style;
+
+  static TextStyle styleOf(BuildContext context) {
+    final theme = Theme.of(context);
+    return DefaultTextStyle.of(context).style
+        .merge(theme.textTheme.labelMedium)
+        .copyWith(
+          color: theme.colorScheme.onSurface,
+          // Text does this by itself, but the size is measured without it.
+          fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+        );
+  }
+
+  /// Limited, so that large text leaves something of the map to see. The names
+  /// are also in the list of legs, in full size.
+  static TextScaler _scalerOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+
+  /// The size has to be known before a place can be chosen.
+  static Size measure(BuildContext context, String city, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: city, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: _scalerOf(context),
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: _maxWidth - _padding.horizontal);
+    final size = _padding.inflateSize(painter.size);
+    painter.dispose();
+    return Size(size.width.ceilToDouble(), size.height.ceilToDouble());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: _padding,
+        child: Text(
+          city,
+          style: style,
+          textScaler: _scalerOf(context),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+}
+
+class _DirectionArrow extends StatelessWidget {
+  const _DirectionArrow({required this.angle});
+
+  static const size = 22.0;
+
+  /// Clockwise from north, in radians.
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Transform.rotate(
+      angle: angle,
+      child: Icon(
+        Icons.navigation,
+        size: size,
+        color: colors.primary,
+        // An outline, so the arrow stands out from its own line.
+        shadows: [
+          for (final offset in const [
+            Offset(-1.5, 0),
+            Offset(1.5, 0),
+            Offset(0, -1.5),
+            Offset(0, 1.5),
+          ])
+            Shadow(color: colors.surfaceContainerLow, offset: offset),
+        ],
+      ),
+    );
+  }
+}
+
 /// Marked as in the list of legs: filled where the trip starts and ends, open
-/// where the traveller changes flights. A tap shows the city's name.
+/// where the traveller changes flights. A tap shows the city's name, for when
+/// there is no room to write it or it is shortened.
 class _StopMarker extends StatelessWidget {
   const _StopMarker({required this.city, required this.isEndpoint});
+
+  /// Of the visible mark. The area to tap is larger.
+  static const size = 16.0;
 
   final String city;
   final bool isEndpoint;
@@ -233,8 +434,8 @@ class _StopMarker extends StatelessWidget {
       triggerMode: TooltipTriggerMode.tap,
       child: Center(
         child: Container(
-          width: 16,
-          height: 16,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: isEndpoint ? colors.primary : colors.surfaceContainerLow,

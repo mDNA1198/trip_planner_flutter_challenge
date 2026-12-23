@@ -77,10 +77,41 @@ void main() {
     expect(textIn(tester, 'From'), 'Port Vale');
   });
 
-  testWidgets('explains a name that is not in the data', (tester) async {
+  testWidgets('says at once that no city matches the text', (tester) async {
     await pumpForm(tester);
 
     await tester.enterText(cityField('To'), 'Nowhere');
+    await tester.pumpAndSettle();
+    expect(find.text('No such city'), findsOneWidget);
+
+    // The message stays after leaving the field, as it is still true.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.text('No such city'), findsOneWidget);
+    expect(data().destination, isNull);
+
+    await tester.enterText(cityField('To'), 'east');
+    await tester.pumpAndSettle();
+    expect(find.text('No such city'), findsNothing);
+    expect(find.text('Easton'), findsOneWidget);
+  });
+
+  testWidgets('does not call empty text an unknown city', (tester) async {
+    await pumpForm(tester);
+
+    for (final text in ['', '   ']) {
+      await tester.enterText(cityField('To'), text);
+      await tester.pumpAndSettle();
+      expect(find.text('No such city'), findsNothing);
+    }
+  });
+
+  testWidgets('explains an incomplete name after leaving the field', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+
+    await tester.enterText(cityField('To'), 'port');
     await tester.pumpAndSettle();
     expect(find.text('Choose a city from the list'), findsNothing);
 
@@ -199,5 +230,77 @@ void main() {
 
     expect(find.text('Choose two different cities'), findsOneWidget);
     expect(searchEnabled(tester), isFalse);
+  });
+
+  group('the swap button', () {
+    final swap = find.byTooltip('Swap departure and destination');
+
+    bool isEnabled(WidgetTester tester) =>
+        tester
+            .widget<IconButton>(
+              find.ancestor(of: swap, matching: find.byType(IconButton)),
+            )
+            .onPressed !=
+        null;
+
+    testWidgets('exchanges the chosen cities', (tester) async {
+      await pumpForm(tester);
+      await enterCity(tester, 'From', 'Northport');
+      await enterCity(tester, 'To', 'Port Vale');
+
+      await tester.tap(swap);
+      await tester.pumpAndSettle();
+
+      expect(textIn(tester, 'From'), 'Port Vale');
+      expect(textIn(tester, 'To'), 'Northport');
+      expect(data().departure, 'Port Vale');
+      expect(data().destination, 'Northport');
+      expect(searchEnabled(tester), isTrue);
+    });
+
+    testWidgets('works while a field is being edited', (tester) async {
+      await pumpForm(tester);
+      await enterCity(tester, 'From', 'Northport');
+      // Still has the focus, and is not spelled as in the data yet.
+      await tester.enterText(cityField('To'), 'port vale');
+      await tester.pumpAndSettle();
+
+      await tester.tap(swap);
+      await tester.pumpAndSettle();
+
+      expect(textIn(tester, 'From'), 'Port Vale');
+      expect(textIn(tester, 'To'), 'Northport');
+      // No suggestions for a city that was not typed.
+      expect(find.byType(ListView), findsNothing);
+    });
+
+    testWidgets('exchanges names that differ only in case', (tester) async {
+      final repository = FakeTripRepository();
+      cubit = await pumpTripPlanner(tester, repository);
+      repository
+        ..answerConnections([connection('easton', 'Easton', 10)])
+        ..answerCities([]);
+      await tester.pumpAndSettle();
+      await enterCity(tester, 'From', 'easton');
+      await enterCity(tester, 'To', 'Easton');
+
+      await tester.tap(swap);
+      await tester.pumpAndSettle();
+
+      expect(textIn(tester, 'From'), 'Easton');
+      expect(textIn(tester, 'To'), 'easton');
+    });
+
+    testWidgets('needs two different cities', (tester) async {
+      await pumpForm(tester);
+      expect(isEnabled(tester), isFalse);
+
+      await enterCity(tester, 'From', 'Easton');
+      expect(isEnabled(tester), isFalse);
+      await enterCity(tester, 'To', 'Easton');
+      expect(isEnabled(tester), isFalse);
+      await enterCity(tester, 'To', 'Port Vale');
+      expect(isEnabled(tester), isTrue);
+    });
   });
 }
