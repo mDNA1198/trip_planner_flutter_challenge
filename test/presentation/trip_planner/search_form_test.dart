@@ -112,6 +112,20 @@ void main() {
     expect(data().departure, isNull);
   });
 
+  testWidgets('submitting part of a name chooses the first suggestion', (
+    tester,
+  ) async {
+    await pumpForm(tester);
+
+    await tester.enterText(cityField('From'), 'north');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(data().departure, 'Northport');
+    expect(textIn(tester, 'From'), 'Northport');
+  });
+
   testWidgets('submitting an empty field does not choose a city', (
     tester,
   ) async {

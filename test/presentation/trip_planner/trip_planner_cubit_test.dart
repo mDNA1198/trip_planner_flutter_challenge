@@ -195,6 +195,24 @@ void main() {
       expect(cubit.state, isA<TripPlannerResult>());
       expect(names(), ['Beta']);
     });
+
+    test('keep "no route" when they arrive after a search', () async {
+      await loadConnections();
+      cubit
+        ..selectDeparture('Delta')
+        ..selectDestination('Alpha')
+        ..search();
+      repository.answerCities(['Beta']);
+      await pumpEventQueue();
+
+      expect(
+        cubit.state,
+        isA<TripPlannerNoRoute>()
+            .having((s) => s.from, 'from', 'Delta')
+            .having((s) => s.to, 'to', 'Alpha'),
+      );
+      expect(names(), ['Beta']);
+    });
   });
 
   group('selection and search', () {
