@@ -36,7 +36,7 @@ class RouteGeometry {
   }
 
   /// In travel order.
-  final List<({String city, LatLng position})> stops;
+  final List<RouteStop> stops;
 
   /// Both ends of each leg, from that leg's own coordinates. Longitudes can be
   /// beyond 180°, see [unwrapLongitudes].
@@ -51,6 +51,9 @@ class RouteGeometry {
   /// Everything the camera has to show.
   List<LatLng> get points => [for (final line in lines) ...line];
 }
+
+/// A city on the route, and where to draw it.
+typedef RouteStop = ({String city, LatLng position});
 
 /// Where to draw an arrow, and its angle clockwise from north in radians.
 typedef RouteArrow = ({LatLng position, double angle});

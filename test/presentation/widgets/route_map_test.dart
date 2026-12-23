@@ -1,7 +1,9 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trip_planner_flutter_challenge/domain/entities/connection.dart';
 import 'package:trip_planner_flutter_challenge/domain/entities/trip_route.dart';
 import 'package:trip_planner_flutter_challenge/presentation/map/map_tile_source.dart';
 import 'package:trip_planner_flutter_challenge/presentation/widgets/route_map.dart';
@@ -44,6 +46,26 @@ void main() {
         connection('Far', 'Beyond', 1, fromAt: (-10, -50), toAt: (0, -170)),
       ])
       ..answerCities([]);
+    await tester.pumpAndSettle();
+  }
+
+  /// Shows the map alone, for routes that [pumpLoaded] does not offer.
+  Future<void> pumpRoute(WidgetTester tester, List<Connection> legs) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RouteMap(
+            route: TripRoute(legs),
+            tiles: const MapTileSource(
+              urlTemplate: '',
+              credit: '',
+              userAgentPackageName: '',
+              createTileProvider: FakeTileProvider.new,
+            ),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -116,6 +138,89 @@ void main() {
     ]);
   });
 
+  group('city names', () {
+    Finder nameOf(String city) =>
+        find.descendant(of: map, matching: find.text(city));
+
+    testWidgets('are written next to every stop', (tester) async {
+      await pumpLoaded(tester);
+      await search(tester, 'Alpha', 'Gamma');
+
+      final area = tester.getRect(map);
+      final names = [
+        for (final city in ['Alpha', 'Beta', 'Gamma'])
+          tester.getRect(nameOf(city)),
+      ];
+      for (final (index, city) in ['Alpha', 'Beta', 'Gamma'].indexed) {
+        final name = names[index];
+        final stop = tester.getCenter(find.byTooltip(city));
+        expect(area.expandToInclude(name), area, reason: city);
+        expect(name.inflate(16).contains(stop), isTrue, reason: city);
+        expect(name.contains(stop), isFalse, reason: city);
+        for (final other in names.skip(index + 1)) {
+          expect(name.overlaps(other), isFalse, reason: city);
+        }
+      }
+    });
+
+    testWidgets('are both shown for two stops at the same place', (
+      tester,
+    ) async {
+      await pumpLoaded(tester);
+      await search(tester, 'Gamma', 'Delta');
+
+      expect(nameOf('Gamma'), findsOneWidget);
+      expect(nameOf('Delta'), findsOneWidget);
+      expect(
+        tester
+            .getRect(nameOf('Gamma'))
+            .overlaps(tester.getRect(nameOf('Delta'))),
+        isFalse,
+      );
+    });
+
+    testWidgets('of the first and last stop matter most when space is short', (
+      tester,
+    ) async {
+      await pumpRoute(tester, [
+        for (var i = 0; i < 9; i++) connection('Stop $i', 'Stop ${i + 1}', 1),
+      ]);
+
+      expect(nameOf('Stop 0'), findsOneWidget);
+      expect(nameOf('Stop 9'), findsOneWidget);
+      expect(nameOf('Stop 5'), findsNothing);
+      // A tap still names it.
+      expect(find.byTooltip('Stop 5'), findsOneWidget);
+    });
+
+    testWidgets('that are very long are shortened', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 600);
+      addTearDown(tester.view.reset);
+      final long = 'Long name ' * 20;
+      await pumpRoute(tester, [connection(long, 'Beta', 1, toAt: _beta)]);
+
+      expect(nameOf(long), findsOneWidget);
+      expect(tester.getSize(nameOf(long)).width, lessThanOrEqualTo(140));
+    });
+
+    testWidgets('stay complete when the device asks for bold text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(boldText: true);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await pumpLoaded(tester);
+      await search(tester, 'Alpha', 'Gamma');
+
+      final name = tester.renderObject<RenderParagraph>(
+        find.descendant(of: nameOf('Alpha'), matching: find.byType(RichText)),
+      );
+      expect(name.didExceedMaxLines, isFalse);
+      expect(name.text.style!.fontWeight, FontWeight.bold);
+    });
+  });
+
   group('direction arrows', () {
     final arrows = find.byIcon(Icons.navigation);
 
@@ -162,25 +267,10 @@ void main() {
     });
 
     testWidgets('appear on a short leg once it is zoomed in', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: RouteMap(
-              route: TripRoute([
-                connection('Near', 'Next', 1, fromAt: (0, 0), toAt: (0, 3)),
-                connection('Next', 'Away', 1, fromAt: (0, 3), toAt: (0, 90)),
-              ]),
-              tiles: const MapTileSource(
-                urlTemplate: '',
-                credit: '',
-                userAgentPackageName: '',
-                createTileProvider: FakeTileProvider.new,
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await pumpRoute(tester, [
+        connection('Near', 'Next', 1, fromAt: (0, 0), toAt: (0, 3)),
+        connection('Next', 'Away', 1, fromAt: (0, 3), toAt: (0, 90)),
+      ]);
       expect(arrows, findsOneWidget);
 
       final element = tester.element(find.byType(MarkerLayer));
@@ -194,6 +284,22 @@ void main() {
         lessThan(1),
       );
     });
+  });
+
+  testWidgets('draws the first and last stop above the others', (tester) async {
+    await pumpRoute(tester, [
+      for (final (from, to) in [('One', 'Two'), ('Two', 'Six'), ('Six', 'Ten')])
+        connection(from, to, 1),
+    ]);
+
+    final stops = tester
+        .widgetList<Tooltip>(
+          find.descendant(of: map, matching: find.byType(Tooltip)),
+        )
+        .map((stop) => stop.message)
+        .toList();
+    expect(stops.take(2), unorderedEquals(['Two', 'Six']));
+    expect(stops.skip(2), unorderedEquals(['One', 'Ten']));
   });
 
   testWidgets('fits the camera again for another route', (tester) async {
