@@ -26,6 +26,7 @@ class SearchForm extends StatelessWidget {
       children: [
         CityField(
           label: 'From',
+          semanticLabel: 'Departure city',
           icon: Icons.trip_origin,
           cities: data.cities,
           selected: data.departure,
@@ -33,6 +34,7 @@ class SearchForm extends StatelessWidget {
         ),
         CityField(
           label: 'To',
+          semanticLabel: 'Destination city',
           icon: Icons.place_outlined,
           cities: data.cities,
           selected: data.destination,

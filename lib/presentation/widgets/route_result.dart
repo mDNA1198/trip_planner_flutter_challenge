@@ -22,10 +22,22 @@ class RouteResult extends StatelessWidget {
             _Summary(route),
             const SizedBox(height: 20),
             for (final (index, leg) in route.legs.indexed)
-              _LegRow(leg, isFirst: index == 0),
-            _Stop(
-              isEndpoint: true,
-              child: Text(route.to, style: _cityStyle(context)),
+              Semantics(
+                container: true,
+                excludeSemantics: true,
+                label:
+                    'Flight ${index + 1} of ${route.legs.length}: '
+                    '${leg.from} to ${leg.to}, price ${priceText(leg.price)}',
+                child: _LegRow(leg, isFirst: index == 0),
+              ),
+            Semantics(
+              container: true,
+              excludeSemantics: true,
+              label: 'Arrival in ${route.to}',
+              child: _Stop(
+                isEndpoint: true,
+                child: Text(route.to, style: _cityStyle(context)),
+              ),
             ),
           ],
         ),
@@ -49,38 +61,46 @@ class _Summary extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final legCount = route.legs.length;
-    // Wraps, so a long total moves to its own line instead of overflowing.
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.end,
-      spacing: 16,
-      runSpacing: 12,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Cheapest route', style: theme.textTheme.titleLarge),
-            Text(
-              legCount == 1 ? '1 flight' : '$legCount flights',
-              style: muted,
-            ),
-          ],
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text('Total price', style: muted),
-            Text(
-              priceText(route.totalPrice),
-              style: theme.textTheme.displaySmall?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
+    final flights = legCount == 1 ? '1 flight' : '$legCount flights';
+    final total = priceText(route.totalPrice);
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      // Read aloud when it appears, away from the button that was pressed.
+      liveRegion: true,
+      label:
+          'Cheapest route from ${route.from} to ${route.to}: '
+          '$flights, total price $total',
+      // Wraps, so a long total moves to its own line instead of overflowing.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        spacing: 16,
+        runSpacing: 12,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Cheapest route', style: theme.textTheme.titleLarge),
+              Text(flights, style: muted),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('Total price', style: muted),
+              Text(
+                total,
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                  height: 1.1,
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

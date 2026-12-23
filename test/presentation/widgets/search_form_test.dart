@@ -105,7 +105,7 @@ void main() {
     await pumpForm(tester);
     await enterCity(tester, 'From', 'Easton');
 
-    await tester.tap(find.byTooltip('Clear'));
+    await tester.tap(find.byTooltip('Clear departure city'));
     await tester.pumpAndSettle();
 
     expect(textIn(tester, 'From'), isEmpty);

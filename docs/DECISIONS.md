@@ -33,7 +33,12 @@ None at the moment.
 | – | One finger on the map scrolls the page; moving or zooming the map takes two fingers or a double tap | The map sits in a scrolling page and would otherwise trap the scroll | The mouse wheel also scrolls the page, and the map cannot be rotated |
 | – | A new route or a new map size gets a newly fitted map | The whole route is always visible first | Zooming by hand is not kept after another search or a screen rotation |
 | – | A leg is drawn the short way, also across the 180° meridian | Planes do not fly the long way round | Longitudes beyond 180° are used for drawing only, never in the domain |
-| – | If map tiles fail, the route is drawn on a plain background with a short message | The route does not depend on the tiles | Tiles are requested again with the next search |
+| – | If map tiles fail, the route is drawn on a plain background with a short message | The route does not depend on the tiles | Tiles are requested again with the next search or refresh |
+| – | A refresh keeps the chosen cities and repeats a search that was done | New prices should not cost the user their search | A chosen city that is no longer in the data is cleared, with the usual message at its field |
+| – | A refresh that fails leaves everything in place and says so | Older data is more useful than an error screen | If only `/cities` fails, the flights are updated and the earlier pictures stay. An answer without any flights is not a failure and shows the empty state |
+| – | While two fingers are on the map, the page does not scroll | The page would otherwise claim a downward move, and scroll or refresh instead of moving the map | One finger on the map still scrolls and refreshes |
+| – | A new result fades in, but the old one disappears at once | An outdated route must not stay visible | No animation at all if the system asks for reduced motion |
+| – | Screen readers get the map as one image that names every stop | The map package's own gestures sounded like a button | The stops and prices are read leg by leg in the list above the map |
 
 ### Process and technical
 
