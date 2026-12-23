@@ -95,6 +95,10 @@ class TripData {
   bool get canSearch =>
       departure != null && destination != null && !hasSameCity;
 
+  /// Only for two complete choices: half-typed text is not part of this data, so
+  /// it could not move to the other field.
+  bool get canSwap => canSearch;
+
   TripData withDeparture(String? city) => _copy(departure: () => city);
 
   TripData withDestination(String? city) => _copy(destination: () => city);

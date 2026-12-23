@@ -76,6 +76,18 @@ class TripPlannerCubit extends Cubit<TripPlannerState> {
     }
   }
 
+  /// Exchanges departure and destination. Like any change of a city, it removes
+  /// the result: connections are one-way, so the way back is another search.
+  void swapCities() {
+    if (state case TripPlannerLoaded(:final data) when data.canSwap) {
+      emit(
+        TripPlannerReady(
+          data.withDeparture(data.destination).withDestination(data.departure),
+        ),
+      );
+    }
+  }
+
   /// Finds the cheapest route between the chosen cities.
   void search() {
     if (state case TripPlannerLoaded(:final data) when data.canSearch) {
