@@ -1,6 +1,6 @@
 # Architecture
 
-Status: the package choices are still proposed; see [DECISIONS.md](DECISIONS.md). The API contract is confirmed in [API.md](API.md).
+Decisions behind this design are in [DECISIONS.md](DECISIONS.md), and the API contract is in [API.md](API.md).
 
 ## Layers
 
@@ -54,7 +54,7 @@ Prices are held as integer cents, which avoids floating-point drift in sums and 
 
 **Correctness check:** a property test compares results with an exhaustive search on small, seeded random graphs.
 
-## Proposed dependencies
+## Dependencies
 
 Versions are the latest on pub.dev on 2026-12-22.
 

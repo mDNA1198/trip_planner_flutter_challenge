@@ -34,6 +34,7 @@ The API is supplied separately (`python3 simple_server.py` in its `api` director
 - **The API does not compute routes.** The search lives in `lib/domain`.
 - **Base URL** comes only from `--dart-define=API_BASE_URL`.
 - **Every async screen state is explicit:** loading, empty, error, no route, success.
+- **Comments explain why**, not what: decisions, constraints, trade-offs and non-obvious behaviour. Give public classes a short doc comment. Skip comments that restate the code.
 - **Ask before adding a package.** Record the reason in DECISIONS.md.
 - Import `package:material_ui/material_ui.dart`, as the generated project does, not `package:flutter/material.dart`.
 - **Git:** one submilestone per branch and pull request into `pre-prod`; never merge or commit directly to `main` or `pre-prod`. Commit only with the owner's configured git identity. Never add AI attribution, such as `Co-Authored-By` or "Generated with" lines, to commits or pull requests.
