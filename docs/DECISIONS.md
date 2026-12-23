@@ -26,6 +26,8 @@ None at the moment.
 | Q8 | Same departure and destination is blocked with a message | A zero-leg trip is not useful | Not reported as "no route" |
 | Q9 | Search starts from a button | Clear and predictable | A carousel tap only fills the destination |
 | Q10 | The carousel shows cities with an incoming connection | Others cannot be reached | Every city stays available in search |
+| – | Changing a city removes the current result | An old route next to newly chosen cities would be misleading | The user searches again, in line with Q9 |
+| – | If every connection was skipped, the data is reported as invalid | "No flights" would hide that the API sent some | The error state is shown, with retry |
 
 ### Process and technical
 
@@ -45,6 +47,7 @@ None at the moment.
 | – | Data, domain and presentation layers | Suggested by the brief and assessed |
 | – | Records and their skipped count are returned together, as `LoadedRecords` | The count cannot be dropped by accident on its way to the notice |
 | – | Failure types belong to the domain, although the data layer throws them | The UI must explain them and may not import the data layer |
+| – | One Cubit for the screen, with the carousel's state kept separately inside the loaded states | The carousel depends on both requests, but its failure must not replace the search |
 | – | Requests time out after 10 seconds | Long enough for a slow connection, short enough that the user is not left waiting; Dart sets no limit of its own |
 | – | Base URL through `--dart-define` | Must be configurable; this is the brief's own example |
 
